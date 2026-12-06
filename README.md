@@ -17,6 +17,7 @@ publishes that release into the signed VPinOS apt repository.
 | `pinscape-cross` | [`superhac/pinscape-cross`](https://github.com/superhac/pinscape-cross) release assets: upstream's own `.deb`, republished as-is; follows upstream's **latest** release |
 | `vpx-ssf-test-table` | [`superhac/vpx-ssf-test-table`](https://github.com/superhac/vpx-ssf-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-dof-test-table` | [`superhac/vpx-dof-test-table`](https://github.com/superhac/vpx-dof-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
+| `vpx-plugin-qr` | [`superhac/vpx-qr-plugin`](https://github.com/superhac/vpx-qr-plugin) release assets (a zipped VPX plugin folder), repackaged by the generic `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release |
 
 All for amd64 and arm64, except `vpx-editor` and `pinscape-cross` (amd64 only)
 and `vpx-ssf-test-table` and `vpx-dof-test-table` (one `Architecture: all` package each). GitHub rejects git files over 100 MB but allows much
@@ -30,13 +31,13 @@ scripts/check-upstream.sh
 
 Read-only. For each package it shows the pinned tag next to upstream's
 latest release (pre-releases are only noted) and marks the ones that have a
-newer release. For vpxtool, pinscape-cross and the two test tables, which are pinned to
+newer release. For vpxtool, pinscape-cross, the two test tables and the VPX plugins, which are pinned to
 `latest`, it compares with the version in the apt repo instead.
 
 ## What gets built: `packages.env`
 
 Every package is pinned to an exact upstream release tag (except vpxtool,
-pinscape-cross and the two test tables, see below) plus our own packaging revision, in [`packages.env`](packages.env), the only place these
+pinscape-cross, the two test tables and the VPX plugins, see below) plus our own packaging revision, in [`packages.env`](packages.env), the only place these
 are set:
 
 ```sh
@@ -245,6 +246,29 @@ like vpx-ssf-test-table (`VPX_DOF_TEST_TABLE_TAG=latest`, version
 its `.directb2s`), and installs it unchanged as
 `/usr/share/vpx-dof-test-table/DOF_test/`. The script refuses a zip without
 `DOF_test/DOF_test.vpx` or with anything outside that folder.
+
+## VPX plugins (`vpx-plugin-<id>`)
+
+Optional Visual Pinball plugins, which VPinOS's menu offers under Setup >
+VPX Addon Plugins. One script builds them all,
+`scripts/build-vpx-plugin-deb.sh`; each plugin's job in `build-debs.yml`
+passes `PLUGIN_PKG`, `PLUGIN_ID`, `PLUGIN_REPO`, `PLUGIN_ASSET` (e.g.
+`qr-{version}-linux-{arch}.zip`, `{arch}` = `x64`/`aarch64`) and
+`PLUGIN_SUMMARY`. Like vpxtool: `<PKG>_TAG=latest`, version
+`<tag>-<revision>`, amd64 + arm64 (both repacked on the amd64 runner).
+
+The zip's `<ID>/` folder goes unchanged to
+`/usr/lib/vpinos/vpx-plugins/<ID>/plugin/`, and a top-level `scripts/`
+folder, if there is one, to `.../<ID>/scripts/`. vpinos-core copies them into
+the user's VPX folder; VPX doesn't load them from `/usr/lib`. The script
+refuses a zip with anything else at the top, a `plugin.cfg` whose `id`
+isn't `<ID>` or whose `version` isn't the tag, and a missing or
+wrong-architecture library. Adding a plugin: `notes/vpx-plugins.md` in the
+VPinOS workspace notes, "Adding a plugin".
+
+| Package | ID | Upstream |
+|---|---|---|
+| `vpx-plugin-qr` | `QR` | `superhac/vpx-qr-plugin` |
 
 ## xrizer
 

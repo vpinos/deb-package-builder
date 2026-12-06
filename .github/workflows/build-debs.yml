@@ -62,6 +62,9 @@ jobs:
       build_vpx_dof_test_table: ${{ steps.plan.outputs.build_vpx_dof_test_table }}
       version_vpx_dof_test_table: ${{ steps.plan.outputs.version_vpx_dof_test_table }}
       tag_vpx_dof_test_table: ${{ steps.plan.outputs.tag_vpx_dof_test_table }}
+      build_vpx_plugin_qr: ${{ steps.plan.outputs.build_vpx_plugin_qr }}
+      version_vpx_plugin_qr: ${{ steps.plan.outputs.version_vpx_plugin_qr }}
+      tag_vpx_plugin_qr: ${{ steps.plan.outputs.tag_vpx_plugin_qr }}
       release_tag: vpinos-debs-${{ github.run_number }}
     steps:
       - name: Check out repository
@@ -99,6 +102,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_pinscape_cross }}" = true ] && echo "- pinscape-cross ${{ needs.plan.outputs.version_pinscape_cross }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_vpx_ssf_test_table }}" = true ] && echo "- vpx-ssf-test-table ${{ needs.plan.outputs.version_vpx_ssf_test_table }} (all architectures)"
             [ "${{ needs.plan.outputs.build_vpx_dof_test_table }}" = true ] && echo "- vpx-dof-test-table ${{ needs.plan.outputs.version_vpx_dof_test_table }} (all architectures)"
+            [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
             echo
             echo "amd64 + arm64 unless noted. Publish with vpinos/deb-repo's \"Update apt repository\" (source_repo=vpinos/deb-package-builder, tag $RELEASE_TAG)."
           } > notes.md
@@ -487,9 +491,54 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-dof-test-table/*.deb dist/vpx-dof-test-table/*.sha256 --clobber
 
+  vpx-plugin-qr:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_vpx_plugin_qr == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only repacks upstream's zips, so arm64 builds on the amd64 runner too.
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install VPX plugin packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils curl dpkg-dev jq unzip
+
+      - name: Build vpx-plugin-qr .deb from release asset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/vpx-plugin-qr
+          PLUGIN_PKG: vpx-plugin-qr
+          PLUGIN_ID: QR
+          PLUGIN_REPO: superhac/vpx-qr-plugin
+          PLUGIN_ASSET: "qr-{version}-linux-{arch}.zip"
+          PLUGIN_SUMMARY: QR/barcode scanner plugin for Visual Pinball
+          # The tag plan.sh resolved (VPX_PLUGIN_QR_TAG may be "latest").
+          PLUGIN_VERSION: ${{ needs.plan.outputs.tag_vpx_plugin_qr }}
+        run: |
+          . ./packages.env
+          PACKAGE_REVISION="$VPX_PLUGIN_QR_REVISION" scripts/build-vpx-plugin-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_vpx_plugin_qr }}
+        run: scripts/finish-debs.sh dist/vpx-plugin-qr "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-qr/*.deb dist/vpx-plugin-qr/*.sha256 --clobber
+
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -508,6 +557,7 @@ jobs:
             pinscape-cross=${{ needs.pinscape-cross.result }}
             vpx-ssf-test-table=${{ needs.vpx-ssf-test-table.result }}
             vpx-dof-test-table=${{ needs.vpx-dof-test-table.result }}
+            vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}
         run: |
           echo "Build results: $RESULTS"
           case " $RESULTS " in
