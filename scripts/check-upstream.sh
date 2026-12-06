@@ -33,6 +33,7 @@ packages=(
   "vpx-ssf-test-table ${VPX_SSF_TEST_TABLE_REPO:-superhac/vpx-ssf-test-table}"
   "vpx-dof-test-table ${VPX_DOF_TEST_TABLE_REPO:-superhac/vpx-dof-test-table}"
   "vpx-plugin-qr ${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}"
+  "vpx-plugin-vpmu ${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}"
 )
 
 packages_file=""

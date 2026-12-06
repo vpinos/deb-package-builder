@@ -18,8 +18,9 @@ publishes that release into the signed VPinOS apt repository.
 | `vpx-ssf-test-table` | [`superhac/vpx-ssf-test-table`](https://github.com/superhac/vpx-ssf-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-dof-test-table` | [`superhac/vpx-dof-test-table`](https://github.com/superhac/vpx-dof-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-plugin-qr` | [`superhac/vpx-qr-plugin`](https://github.com/superhac/vpx-qr-plugin) release assets (a zipped VPX plugin folder), repackaged by the generic `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release |
+| `vpx-plugin-vpmu` | [`VPMUnleashed/vpmu`](https://github.com/VPMUnleashed/vpmu) release assets (a tarball with the VPX plugin folder and its system scripts), repackaged by `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release; amd64 only |
 
-All for amd64 and arm64, except `vpx-editor` and `pinscape-cross` (amd64 only)
+All for amd64 and arm64, except `vpx-editor`, `pinscape-cross` and `vpx-plugin-vpmu` (amd64 only)
 and `vpx-ssf-test-table` and `vpx-dof-test-table` (one `Architecture: all` package each). GitHub rejects git files over 100 MB but allows much
 larger release assets, so the `.deb`s live in releases, not in git.
 
@@ -253,22 +254,41 @@ Optional Visual Pinball plugins, which VPinOS's menu offers under Setup >
 VPX Addon Plugins. One script builds them all,
 `scripts/build-vpx-plugin-deb.sh`; each plugin's job in `build-debs.yml`
 passes `PLUGIN_PKG`, `PLUGIN_ID`, `PLUGIN_REPO`, `PLUGIN_ASSET` (e.g.
-`qr-{version}-linux-{arch}.zip`, `{arch}` = `x64`/`aarch64`) and
+`qr-{version}-linux-{arch}.zip`; `{version}` = tag without `v`, `{tag}` =
+the tag as is, `{arch}` = `x64`/`aarch64`; `.zip`, `.tar.gz` or `.tgz`) and
 `PLUGIN_SUMMARY`. Like vpxtool: `<PKG>_TAG=latest`, version
-`<tag>-<revision>`, amd64 + arm64 (both repacked on the amd64 runner).
+`<tag>-<revision>`, amd64 + arm64 (both repacked on the amd64 runner)
+unless upstream has only one.
 
-The zip's `<ID>/` folder goes unchanged to
-`/usr/lib/vpinos/vpx-plugins/<ID>/plugin/`, and a top-level `scripts/`
-folder, if there is one, to `.../<ID>/scripts/`. vpinos-core copies them into
-the user's VPX folder; VPX doesn't load them from `/usr/lib`. The script
-refuses a zip with anything else at the top, a `plugin.cfg` whose `id`
-isn't `<ID>` or whose `version` isn't the tag, and a missing or
-wrong-architecture library. Adding a plugin: `notes/vpx-plugins.md` in the
-VPinOS workspace notes, "Adding a plugin".
+The archive's plugin folder goes unchanged to
+`/usr/lib/vpinos/vpx-plugins/<ID>/plugin/`, and its scripts folder, if there
+is one, to `.../<ID>/scripts/`. vpinos-core copies them into the user's VPX
+folder; VPX doesn't load them from `/usr/lib`. By default the plugin folder
+is `<ID>/` and the scripts folder `scripts/`, at the top of the archive, and
+the script refuses anything else there. A release laid out differently sets
+the optional variables (all in the script's header):
 
-| Package | ID | Upstream |
+| Variable | Default | For |
 |---|---|---|
-| `vpx-plugin-qr` | `QR` | `superhac/vpx-qr-plugin` |
+| `PLUGIN_DIR` | `<ID>` | where the plugin folder is (`*` allowed, one match) |
+| `PLUGIN_SCRIPTS` | `scripts` | where the scripts folder is (`*` allowed, may be missing) |
+| `PLUGIN_STRICT` | `1` | `0`: leave the archive's other files out instead of failing |
+| `PLUGIN_CFG_VERSION` | `exact` | `prefix`: `plugin.cfg` version `1.0` is fine for tag `v1.0.1` |
+| `PLUGIN_DEPENDS` | none | more `Depends` (libraries the plugin loads at run time) |
+| `PLUGIN_DOCS` | none | archive files for `/usr/share/doc/<pkg>/` (license, README) |
+
+Always: the download is checked against the release's `SHA256SUMS.txt` (or
+`SHA256SUMS`) if it has one; the script refuses a `plugin.cfg` whose `id`
+isn't `<ID>` or whose `version` doesn't match the tag, and a missing or
+wrong-architecture library; and every package gets a
+`/usr/share/doc/<pkg>/copyright` naming the exact upstream source tag.
+Adding a plugin: `notes/vpx-plugins.md` in the VPinOS workspace notes,
+"Adding a plugin".
+
+| Package | ID | Upstream | Archs | Layout |
+|---|---|---|---|---|
+| `vpx-plugin-qr` | `QR` | `superhac/vpx-qr-plugin` | amd64, arm64 | default |
+| `vpx-plugin-vpmu` | `VPMU` | `VPMUnleashed/vpmu` | amd64 | tarball: `*/plugins/vpmu`, `*/scripts`, docs; `prefix` version check |
 
 ## xrizer
 

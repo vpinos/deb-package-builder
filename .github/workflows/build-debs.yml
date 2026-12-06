@@ -65,6 +65,9 @@ jobs:
       build_vpx_plugin_qr: ${{ steps.plan.outputs.build_vpx_plugin_qr }}
       version_vpx_plugin_qr: ${{ steps.plan.outputs.version_vpx_plugin_qr }}
       tag_vpx_plugin_qr: ${{ steps.plan.outputs.tag_vpx_plugin_qr }}
+      build_vpx_plugin_vpmu: ${{ steps.plan.outputs.build_vpx_plugin_vpmu }}
+      version_vpx_plugin_vpmu: ${{ steps.plan.outputs.version_vpx_plugin_vpmu }}
+      tag_vpx_plugin_vpmu: ${{ steps.plan.outputs.tag_vpx_plugin_vpmu }}
       release_tag: vpinos-debs-${{ github.run_number }}
     steps:
       - name: Check out repository
@@ -103,6 +106,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_ssf_test_table }}" = true ] && echo "- vpx-ssf-test-table ${{ needs.plan.outputs.version_vpx_ssf_test_table }} (all architectures)"
             [ "${{ needs.plan.outputs.build_vpx_dof_test_table }}" = true ] && echo "- vpx-dof-test-table ${{ needs.plan.outputs.version_vpx_dof_test_table }} (all architectures)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
+            [ "${{ needs.plan.outputs.build_vpx_plugin_vpmu }}" = true ] && echo "- vpx-plugin-vpmu ${{ needs.plan.outputs.version_vpx_plugin_vpmu }} (amd64 only)"
             echo
             echo "amd64 + arm64 unless noted. Publish with vpinos/deb-repo's \"Update apt repository\" (source_repo=vpinos/deb-package-builder, tag $RELEASE_TAG)."
           } > notes.md
@@ -536,9 +540,66 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-qr/*.deb dist/vpx-plugin-qr/*.sha256 --clobber
 
+  vpx-plugin-vpmu:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_vpx_plugin_vpmu == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Upstream only publishes a Linux x64 build.
+        arch: [amd64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install VPX plugin packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils curl dpkg-dev jq unzip
+
+      - name: Build vpx-plugin-vpmu .deb from release asset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/vpx-plugin-vpmu
+          PLUGIN_PKG: vpx-plugin-vpmu
+          PLUGIN_ID: VPMU
+          PLUGIN_REPO: VPMUnleashed/vpmu
+          PLUGIN_ASSET: "VPMU-{tag}-linux-{arch}.tar.gz"
+          PLUGIN_SUMMARY: "VPMU: Stern SPIKE 2, Chicago Gaming and FunHouse 2.0 for Visual Pinball"
+          # The tarball's top folder holds plugins/vpmu/, scripts/ and more
+          # (source, ROM Builder, docs): only the plugin, the scripts and the
+          # docs go in the package.
+          PLUGIN_DIR: "*/plugins/vpmu"
+          PLUGIN_SCRIPTS: "*/scripts"
+          PLUGIN_STRICT: "0"
+          # plugin.cfg says 1.0 for release v1.0.1.
+          PLUGIN_CFG_VERSION: prefix
+          # Loaded at run time (dlopen), not linked: EGL/GLES for SPIKE 2's
+          # display, ALSA, FFmpeg's libavcodec for the video clips.
+          PLUGIN_DEPENDS: "libegl1, libgles2, libasound2t64, libavcodec61 | libavcodec-extra61"
+          PLUGIN_DOCS: "*/LICENSE */README.md */THIRD_PARTY_NOTICES.md"
+          # The tag plan.sh resolved (VPX_PLUGIN_VPMU_TAG may be "latest").
+          PLUGIN_VERSION: ${{ needs.plan.outputs.tag_vpx_plugin_vpmu }}
+        run: |
+          . ./packages.env
+          PACKAGE_REVISION="$VPX_PLUGIN_VPMU_REVISION" scripts/build-vpx-plugin-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_vpx_plugin_vpmu }}
+        run: scripts/finish-debs.sh dist/vpx-plugin-vpmu "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-vpmu/*.deb dist/vpx-plugin-vpmu/*.sha256 --clobber
+
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -558,6 +619,7 @@ jobs:
             vpx-ssf-test-table=${{ needs.vpx-ssf-test-table.result }}
             vpx-dof-test-table=${{ needs.vpx-dof-test-table.result }}
             vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}
+            vpx-plugin-vpmu=${{ needs.vpx-plugin-vpmu.result }}
         run: |
           echo "Build results: $RESULTS"
           case " $RESULTS " in

@@ -9,7 +9,8 @@
 # Packages are built for amd64 and arm64, except vpx-editor and
 # pinscape-cross (amd64 only: upstream has no arm64 build) and
 # vpx-ssf-test-table and vpx-dof-test-table (Architecture: all, built once). VPX plugins
-# (vpx-plugin-*) are amd64 + arm64. A package name's "-" becomes "_" in its
+# (vpx-plugin-*) are amd64 + arm64, except vpx-plugin-vpmu (amd64 only: upstream
+# has no arm64 build). A package name's "-" becomes "_" in its
 # packages.env variables and $GITHUB_OUTPUT keys (vpx-editor ->
 # VPX_EDITOR_TAG, build_vpx_editor).
 #
@@ -40,7 +41,7 @@ apt_repo="${APT_REPO:-vpinos/deb-repo}"
 apt_tag="${APT_TAG:-apt}"
 archs_for() { # <pkg>
   case "$1" in
-    vpx-editor | pinscape-cross) echo "amd64" ;;
+    vpx-editor | pinscape-cross | vpx-plugin-vpmu) echo "amd64" ;;
     vpx-ssf-test-table | vpx-dof-test-table) echo "all" ;;
     *) echo "amd64 arm64" ;;
   esac
@@ -66,6 +67,7 @@ expected_version() { # <pkg> <arch>
     vpx-ssf-test-table) echo "$(norm "${VPX_SSF_TEST_TABLE_TAG#v}")-${VPX_SSF_TEST_TABLE_REVISION}" ;;
     vpx-dof-test-table) echo "$(norm "${VPX_DOF_TEST_TABLE_TAG#v}")-${VPX_DOF_TEST_TABLE_REVISION}" ;;
     vpx-plugin-qr) echo "$(norm "${VPX_PLUGIN_QR_TAG#v}")-${VPX_PLUGIN_QR_REVISION}" ;;
+    vpx-plugin-vpmu) echo "$(norm "${VPX_PLUGIN_VPMU_TAG#v}")-${VPX_PLUGIN_VPMU_REVISION}" ;;
     wivrn)
       # Upstream's own .deb: wivrn_<version>_<arch>.deb
       gh release view "$WIVRN_TAG" -R superhac/WiVRn --json assets -q '.assets[].name' \
@@ -93,10 +95,11 @@ upstream_repo() {
     vpx-ssf-test-table) echo "${VPX_SSF_TEST_TABLE_REPO:-superhac/vpx-ssf-test-table}" ;;
     vpx-dof-test-table) echo "${VPX_DOF_TEST_TABLE_REPO:-superhac/vpx-dof-test-table}" ;;
     vpx-plugin-qr) echo "${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}" ;;
+    vpx-plugin-vpmu) echo "${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}" ;;
     *) return 1 ;;
   esac
 }
-for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr; do
+for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   if [[ "${!tagvar}" == "latest" ]]; then
@@ -125,7 +128,7 @@ summary "| Package | Pinned | Version | Published | Action |"
 summary "|---|---|---|---|---|"
 errors=0
 any=false
-for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr; do
+for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   tag="${!tagvar}"
