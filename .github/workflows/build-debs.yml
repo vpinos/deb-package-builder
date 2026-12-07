@@ -574,8 +574,9 @@ jobs:
           PLUGIN_DIR: "*/plugins/vpmu"
           PLUGIN_SCRIPTS: "*/scripts"
           PLUGIN_STRICT: "0"
-          # plugin.cfg says 1.0 for release v1.0.1.
-          PLUGIN_CFG_VERSION: prefix
+          # plugin.cfg's version is the release's from v1.1.1 (1.0.0 to
+          # 1.1.0 all said 1.0), so it must match the tag exactly.
+          PLUGIN_CFG_VERSION: exact
           # Loaded at run time (dlopen), not linked: EGL/GLES for SPIKE 2's
           # display, ALSA, FFmpeg's libavcodec for the video clips.
           PLUGIN_DEPENDS: "libegl1, libgles2, libasound2t64, libavcodec61 | libavcodec-extra61"
