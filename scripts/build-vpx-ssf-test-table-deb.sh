@@ -6,7 +6,7 @@
 # (SSF_Speaker_Test-<tag>.zip -> SSF_Speaker_Test/ with the .vpx, its
 # .directb2s and music/). The package installs that folder unchanged as
 # /usr/share/vpx-ssf-test-table/SSF_Speaker_Test/. It's data only, so it's
-# Architecture: all and has no dependencies. VPinOS's menu (Testing > SSF
+# Architecture: all and has no dependencies. VPinOS's menu (Testing > VPX Tables > SSF
 # Speaker Test) runs it from a per-user copy, since VPX writes its cache next
 # to the table. Upstream publishes no checksum sidecar.
 #

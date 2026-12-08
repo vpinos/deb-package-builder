@@ -12,7 +12,7 @@
 #   /usr/lib/vpinos/vpx-plugins/<ID>/scripts/   the scripts folder, if any
 # VPX doesn't load them from there: vpinos-core's vpinos-vpx-plugins copies
 # them into the user's VPX folder (~/.local/share/VPinballX/<x.y>/plugins/
-# and scripts/). Installed on demand from the VPinOS menu (Setup > VPX Addon
+# and scripts/). Installed on demand from the VPinOS menu (Setup/Configuration > VPX > VPX Addon
 # Plugins), never in the ISO. Design: notes/vpx-plugins.md in the VPinOS
 # workspace notes.
 #
@@ -271,7 +271,7 @@ Description: ${PLUGIN_SUMMARY}
  The ${PLUGIN_ID} plugin for Visual Pinball X, from the upstream release,
  unchanged, in /usr/lib/vpinos/vpx-plugins/${PLUGIN_ID}. VPinOS copies it
  into the user's VPX plugins folder and enables it in VPinballX.ini when
- it is installed from the VPinOS menu (Setup > VPX Addon Plugins).
+ it is installed from the VPinOS menu (Setup/Configuration > VPX > VPX Addon Plugins).
 CONTROL
 
 deb_path="$outdir/${PLUGIN_PKG}_${package_version}_${arch}.deb"

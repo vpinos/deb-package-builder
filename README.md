@@ -123,7 +123,7 @@ the VPinOS repo.
 VPinFE pre-releases (e.g. `v3.0.0-beta.4`) are built by a separate manual
 workflow, **Build VPinFE beta**, and published to the apt repo's **beta
 channel** (`apt-beta`), which only cabinets that joined the beta use
-(VPinOS menu: Setup > VPinFE 3.0 Beta). `packages.env` and **Build Debian
+(VPinOS menu: Setup/Configuration > Beta Channel > VPinFE 3.0 Beta). `packages.env` and **Build Debian
 packages** are untouched: the stable channel keeps `VPINFE_TAG`.
 
 1. Run it with the VPinFE tag and revision `1` (raise the revision for a
@@ -250,8 +250,8 @@ its `.directb2s`), and installs it unchanged as
 
 ## VPX plugins (`vpx-plugin-<id>`)
 
-Optional Visual Pinball plugins, which VPinOS's menu offers under Setup >
-VPX Addon Plugins. One script builds them all,
+Optional Visual Pinball plugins, which VPinOS's menu offers under Setup/Configuration >
+VPX > VPX Addon Plugins. One script builds them all,
 `scripts/build-vpx-plugin-deb.sh`; each plugin's job in `build-debs.yml`
 passes `PLUGIN_PKG`, `PLUGIN_ID`, `PLUGIN_REPO`, `PLUGIN_ASSET` (e.g.
 `qr-{version}-linux-{arch}.zip`; `{version}` = tag without `v`, `{tag}` =

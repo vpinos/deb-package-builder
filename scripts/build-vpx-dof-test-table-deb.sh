@@ -6,7 +6,7 @@
 # (DOF_test-<tag>.zip -> DOF_test/ with the .vpx and its .directb2s). The
 # package installs that folder unchanged as
 # /usr/share/vpx-dof-test-table/DOF_test/. It's data only, so it's
-# Architecture: all and has no dependencies. VPinOS's menu (Testing > DOF
+# Architecture: all and has no dependencies. VPinOS's menu (Testing > VPX Tables > DOF
 # Test) runs it from a per-user copy, since VPX (and DOF's log) write next
 # to the table. Upstream publishes no checksum sidecar.
 #
