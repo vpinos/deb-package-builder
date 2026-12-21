@@ -68,6 +68,7 @@ expected_version() { # <pkg> <arch>
     vpx-dof-test-table) echo "$(norm "${VPX_DOF_TEST_TABLE_TAG#v}")-${VPX_DOF_TEST_TABLE_REVISION}" ;;
     vpx-plugin-qr) echo "$(norm "${VPX_PLUGIN_QR_TAG#v}")-${VPX_PLUGIN_QR_REVISION}" ;;
     vpx-plugin-vpmu) echo "$(norm "${VPX_PLUGIN_VPMU_TAG#v}")-${VPX_PLUGIN_VPMU_REVISION}" ;;
+    vpx-plugin-gmc) echo "$(norm "${VPX_PLUGIN_GMC_TAG#v}")-${VPX_PLUGIN_GMC_REVISION}" ;;
     wivrn)
       # Upstream's own .deb: wivrn_<version>_<arch>.deb
       gh release view "$WIVRN_TAG" -R superhac/WiVRn --json assets -q '.assets[].name' \
@@ -96,10 +97,11 @@ upstream_repo() {
     vpx-dof-test-table) echo "${VPX_DOF_TEST_TABLE_REPO:-superhac/vpx-dof-test-table}" ;;
     vpx-plugin-qr) echo "${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}" ;;
     vpx-plugin-vpmu) echo "${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}" ;;
+    vpx-plugin-gmc) echo "${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}" ;;
     *) return 1 ;;
   esac
 }
-for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu; do
+for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   if [[ "${!tagvar}" == "latest" ]]; then
@@ -128,7 +130,7 @@ summary "| Package | Pinned | Version | Published | Action |"
 summary "|---|---|---|---|---|"
 errors=0
 any=false
-for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu; do
+for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   tag="${!tagvar}"

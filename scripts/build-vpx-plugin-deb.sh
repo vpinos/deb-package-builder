@@ -23,6 +23,9 @@
 #   PLUGIN_ASSET    asset name, .zip or .tar.gz/.tgz. Placeholders:
 #                   {version} = tag without "v", {tag} = the tag as is,
 #                   {arch} = x64 | aarch64               (qr-{version}-linux-{arch}.zip)
+#                   May hold * for a part that changes per release, such as
+#                   a commit hash; exactly one asset must match
+#                   (vpx-gmc-plugin-{version}-*-linux-{arch}.tar.gz)
 #   PLUGIN_SUMMARY  one-line package description
 # Optional (the defaults are the simple layout: <ID>/ and scripts/ at the
 # top of the archive, nothing else):
@@ -103,6 +106,19 @@ asset_url() { # <asset name> -> download URL, or empty
 asset_name="${PLUGIN_ASSET//\{version\}/${version#v}}"
 asset_name="${asset_name//\{tag\}/$version}"
 asset_name="${asset_name//\{arch\}/$upstream_arch}"
+if [[ "$asset_name" == *"*"* ]]; then
+  # A * in PLUGIN_ASSET (a commit hash in the name): exactly one asset matches.
+  pattern="$asset_name"
+  mapfile -t found < <(jq -r '.assets[].name' "$release_json" | while IFS= read -r n; do
+    # shellcheck disable=SC2053 # $pattern is a glob on purpose
+    [[ "$n" == $pattern ]] && echo "$n"; done)
+  if [[ ${#found[@]} -gt 1 ]]; then
+    echo "Release $version of $PLUGIN_REPO has ${#found[@]} assets matching $pattern, expected 1:" >&2
+    printf '  %s\n' "${found[@]}" >&2
+    exit 1
+  fi
+  asset_name="${found[0]:-$pattern}"
+fi
 zip_url="$(asset_url "$asset_name")"
 if [[ -z "$zip_url" ]]; then
   echo "Release $version of $PLUGIN_REPO has no asset $asset_name." >&2

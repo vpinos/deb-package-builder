@@ -68,6 +68,9 @@ jobs:
       build_vpx_plugin_vpmu: ${{ steps.plan.outputs.build_vpx_plugin_vpmu }}
       version_vpx_plugin_vpmu: ${{ steps.plan.outputs.version_vpx_plugin_vpmu }}
       tag_vpx_plugin_vpmu: ${{ steps.plan.outputs.tag_vpx_plugin_vpmu }}
+      build_vpx_plugin_gmc: ${{ steps.plan.outputs.build_vpx_plugin_gmc }}
+      version_vpx_plugin_gmc: ${{ steps.plan.outputs.version_vpx_plugin_gmc }}
+      tag_vpx_plugin_gmc: ${{ steps.plan.outputs.tag_vpx_plugin_gmc }}
       release_tag: vpinos-debs-${{ github.run_number }}
     steps:
       - name: Check out repository
@@ -107,6 +110,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_dof_test_table }}" = true ] && echo "- vpx-dof-test-table ${{ needs.plan.outputs.version_vpx_dof_test_table }} (all architectures)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
             [ "${{ needs.plan.outputs.build_vpx_plugin_vpmu }}" = true ] && echo "- vpx-plugin-vpmu ${{ needs.plan.outputs.version_vpx_plugin_vpmu }} (amd64 only)"
+            [ "${{ needs.plan.outputs.build_vpx_plugin_gmc }}" = true ] && echo "- vpx-plugin-gmc ${{ needs.plan.outputs.version_vpx_plugin_gmc }}"
             echo
             echo "amd64 + arm64 unless noted. Publish with vpinos/deb-repo's \"Update apt repository\" (source_repo=vpinos/deb-package-builder, tag $RELEASE_TAG)."
           } > notes.md
@@ -598,9 +602,61 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-vpmu/*.deb dist/vpx-plugin-vpmu/*.sha256 --clobber
 
+  vpx-plugin-gmc:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_vpx_plugin_gmc == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only repacks upstream's tarballs, so arm64 builds on the amd64 runner too.
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install VPX plugin packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils curl dpkg-dev jq unzip
+
+      - name: Build vpx-plugin-gmc .deb from release asset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/vpx-plugin-gmc
+          PLUGIN_PKG: vpx-plugin-gmc
+          PLUGIN_ID: GMC
+          PLUGIN_REPO: vpinball/vpx-gmc-plugin
+          # The * is the commit hash upstream puts in every asset name
+          # (vpx-gmc-plugin-0.5.0-f79029a-linux-x64.tar.gz).
+          PLUGIN_ASSET: "vpx-gmc-plugin-{version}-*-linux-{arch}.tar.gz"
+          PLUGIN_SUMMARY: "GMC: Godot media controller (MPF/GLF backbox screens) for Visual Pinball"
+          # The tarball holds only gmc/ (lowercase; plugin.cfg's id is GMC).
+          PLUGIN_DIR: gmc
+          # libgodot.so loads these at run time (dlopen), not linked: it
+          # renders offscreen through EGL/GLES or Vulkan, fonts via fontconfig.
+          PLUGIN_DEPENDS: "libegl1, libgles2, libvulkan1, libfontconfig1"
+          # The tag plan.sh resolved (VPX_PLUGIN_GMC_TAG may be "latest").
+          PLUGIN_VERSION: ${{ needs.plan.outputs.tag_vpx_plugin_gmc }}
+        run: |
+          . ./packages.env
+          PACKAGE_REVISION="$VPX_PLUGIN_GMC_REVISION" scripts/build-vpx-plugin-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_vpx_plugin_gmc }}
+        run: scripts/finish-debs.sh dist/vpx-plugin-gmc "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-gmc/*.deb dist/vpx-plugin-gmc/*.sha256 --clobber
+
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -621,6 +677,7 @@ jobs:
             vpx-dof-test-table=${{ needs.vpx-dof-test-table.result }}
             vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}
             vpx-plugin-vpmu=${{ needs.vpx-plugin-vpmu.result }}
+            vpx-plugin-gmc=${{ needs.vpx-plugin-gmc.result }}
         run: |
           echo "Build results: $RESULTS"
           case " $RESULTS " in
