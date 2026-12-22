@@ -10,6 +10,10 @@
 # is compared with the version in the VPinOS apt repo instead: "update" then
 # means a run of Build Debian packages would build it.
 #
+# pup-layer-editor's upstream has no releases: it's pinned to a commit
+# (PUP_LAYER_EDITOR_COMMIT, with VPinOS's own version in _TAG) and compared
+# with upstream's newest commit that changed pup_layer_editor.py.
+#
 # To take an update: change <PKG>_TAG in packages.env, reset <PKG>_REVISION
 # to 1 (if it has one), push. Needs gh. Exits 0 always; nothing is changed.
 set -euo pipefail
@@ -35,6 +39,7 @@ packages=(
   "vpx-plugin-qr ${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}"
   "vpx-plugin-vpmu ${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}"
   "vpx-plugin-gmc ${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}"
+  "pup-layer-editor ${PUP_LAYER_EDITOR_REPO:-dvdfloow/vpinOS-pup-layer-editor}"
 )
 
 packages_file=""
@@ -58,6 +63,20 @@ for line in "${packages[@]}"; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   pinned="${!tagvar}"
+
+  if [[ "$pkg" == pup-layer-editor ]]; then
+    newest="$(gh api "repos/$repo/commits?path=pup_layer_editor.py&per_page=1" -q '.[0].sha' 2>/dev/null || true)"
+    if [[ -z "$newest" ]]; then
+      status="ERROR: no commit for pup_layer_editor.py in $repo"
+    elif [[ "$newest" == "$PUP_LAYER_EDITOR_COMMIT" ]]; then
+      status="up to date"
+    else
+      status="UPDATE: set PUP_LAYER_EDITOR_COMMIT=$newest and raise PUP_LAYER_EDITOR_TAG"
+      updates=$((updates + 1))
+    fi
+    printf '%-19s %-26s %-26s %s\n' "$pkg" "$pinned @${PUP_LAYER_EDITOR_COMMIT:0:7}" "commit ${newest:0:7}" "$status"
+    continue
+  fi
 
   latest="$(gh release view -R "$repo" --json tagName -q .tagName 2>/dev/null || true)"
   if [[ -z "$latest" ]]; then

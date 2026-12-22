@@ -71,6 +71,8 @@ jobs:
       build_vpx_plugin_gmc: ${{ steps.plan.outputs.build_vpx_plugin_gmc }}
       version_vpx_plugin_gmc: ${{ steps.plan.outputs.version_vpx_plugin_gmc }}
       tag_vpx_plugin_gmc: ${{ steps.plan.outputs.tag_vpx_plugin_gmc }}
+      build_pup_layer_editor: ${{ steps.plan.outputs.build_pup_layer_editor }}
+      version_pup_layer_editor: ${{ steps.plan.outputs.version_pup_layer_editor }}
       release_tag: vpinos-debs-${{ github.run_number }}
     steps:
       - name: Check out repository
@@ -111,6 +113,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
             [ "${{ needs.plan.outputs.build_vpx_plugin_vpmu }}" = true ] && echo "- vpx-plugin-vpmu ${{ needs.plan.outputs.version_vpx_plugin_vpmu }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_gmc }}" = true ] && echo "- vpx-plugin-gmc ${{ needs.plan.outputs.version_vpx_plugin_gmc }}"
+            [ "${{ needs.plan.outputs.build_pup_layer_editor }}" = true ] && echo "- pup-layer-editor ${{ needs.plan.outputs.version_pup_layer_editor }} (all architectures)"
             echo
             echo "amd64 + arm64 unless noted. Publish with vpinos/deb-repo's \"Update apt repository\" (source_repo=vpinos/deb-package-builder, tag $RELEASE_TAG)."
           } > notes.md
@@ -654,9 +657,43 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-gmc/*.deb dist/vpx-plugin-gmc/*.sha256 --clobber
 
+  pup-layer-editor:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_pup_layer_editor == 'true' && needs.create-release.result == 'success'
+    # One Python file: one Architecture: all .deb, no matrix.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pup-layer-editor packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl dpkg-dev python3
+
+      - name: Build pup-layer-editor .deb from the pinned commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OUTDIR: ${{ github.workspace }}/dist/pup-layer-editor
+        run: |
+          . ./packages.env
+          PUP_LAYER_EDITOR_COMMIT="$PUP_LAYER_EDITOR_COMMIT" PUP_LAYER_EDITOR_VERSION="$PUP_LAYER_EDITOR_TAG" \
+            PACKAGE_REVISION="$PUP_LAYER_EDITOR_REVISION" scripts/build-pup-layer-editor-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_pup_layer_editor }}
+        run: scripts/finish-debs.sh dist/pup-layer-editor "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/pup-layer-editor/*.deb dist/pup-layer-editor/*.sha256 --clobber
+
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, pup-layer-editor]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -678,6 +715,7 @@ jobs:
             vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}
             vpx-plugin-vpmu=${{ needs.vpx-plugin-vpmu.result }}
             vpx-plugin-gmc=${{ needs.vpx-plugin-gmc.result }}
+            pup-layer-editor=${{ needs.pup-layer-editor.result }}
         run: |
           echo "Build results: $RESULTS"
           case " $RESULTS " in

@@ -10,7 +10,7 @@
 # pinscape-cross (amd64 only: upstream has no arm64 build) and
 # vpx-ssf-test-table and vpx-dof-test-table (Architecture: all, built once). VPX plugins
 # (vpx-plugin-*) are amd64 + arm64, except vpx-plugin-vpmu (amd64 only: upstream
-# has no arm64 build). A package name's "-" becomes "_" in its
+# has no arm64 build), and pup-layer-editor (Architecture: all). A package name's "-" becomes "_" in its
 # packages.env variables and $GITHUB_OUTPUT keys (vpx-editor ->
 # VPX_EDITOR_TAG, build_vpx_editor).
 #
@@ -42,7 +42,7 @@ apt_tag="${APT_TAG:-apt}"
 archs_for() { # <pkg>
   case "$1" in
     vpx-editor | pinscape-cross | vpx-plugin-vpmu) echo "amd64" ;;
-    vpx-ssf-test-table | vpx-dof-test-table) echo "all" ;;
+    vpx-ssf-test-table | vpx-dof-test-table | pup-layer-editor) echo "all" ;;
     *) echo "amd64 arm64" ;;
   esac
 }
@@ -69,6 +69,8 @@ expected_version() { # <pkg> <arch>
     vpx-plugin-qr) echo "$(norm "${VPX_PLUGIN_QR_TAG#v}")-${VPX_PLUGIN_QR_REVISION}" ;;
     vpx-plugin-vpmu) echo "$(norm "${VPX_PLUGIN_VPMU_TAG#v}")-${VPX_PLUGIN_VPMU_REVISION}" ;;
     vpx-plugin-gmc) echo "$(norm "${VPX_PLUGIN_GMC_TAG#v}")-${VPX_PLUGIN_GMC_REVISION}" ;;
+    # VPinOS's own version for a pinned upstream commit (no upstream releases).
+    pup-layer-editor) echo "$(norm "${PUP_LAYER_EDITOR_TAG#v}")-${PUP_LAYER_EDITOR_REVISION}" ;;
     wivrn)
       # Upstream's own .deb: wivrn_<version>_<arch>.deb
       gh release view "$WIVRN_TAG" -R superhac/WiVRn --json assets -q '.assets[].name' \
@@ -130,7 +132,7 @@ summary "| Package | Pinned | Version | Published | Action |"
 summary "|---|---|---|---|---|"
 errors=0
 any=false
-for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc; do
+for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc pup-layer-editor; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   tag="${!tagvar}"
