@@ -6,7 +6,8 @@
 # release (GitHub's flag, which skips pre-releases and drafts); a newer
 # pre-release is shown as a note, never as an update.
 #
-# A package pinned to "latest" (vpxtool, pinscape-cross, the test tables, the VPX plugins) has nothing pinned to compare, so it
+# A package pinned to "latest" (vpxtool, pinscape-cross, the test tables, the VPX plugins,
+# pinone-config-tool) has nothing pinned to compare, so it
 # is compared with the version in the VPinOS apt repo instead: "update" then
 # means a run of Build Debian packages would build it.
 #
@@ -40,6 +41,7 @@ packages=(
   "vpx-plugin-vpmu ${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}"
   "vpx-plugin-gmc ${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}"
   "pup-layer-editor ${PUP_LAYER_EDITOR_REPO:-dvdfloow/vpinOS-pup-layer-editor}"
+  "pinone-config-tool ${PINONE_CONFIG_TOOL_REPO:-philipellisis/arduino-virtual-pinball-board}"
 )
 
 packages_file=""
@@ -114,7 +116,7 @@ done
 echo
 if (( updates )); then
   echo "$updates update(s). Pin the new tag in packages.env (revision back to 1) and push;"
-  echo "for vpxtool, pinscape-cross, the test tables and the VPX plugins just run Build Debian packages."
+  echo "for vpxtool, pinscape-cross, the test tables, the VPX plugins and pinone-config-tool just run Build Debian packages."
 else
   echo "Everything is on upstream's latest release."
 fi

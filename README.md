@@ -19,8 +19,9 @@ publishes that release into the signed VPinOS apt repository.
 | `vpx-dof-test-table` | [`superhac/vpx-dof-test-table`](https://github.com/superhac/vpx-dof-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-plugin-qr` | [`superhac/vpx-qr-plugin`](https://github.com/superhac/vpx-qr-plugin) release assets (a zipped VPX plugin folder), repackaged by the generic `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release |
 | `vpx-plugin-vpmu` | [`VPMUnleashed/vpmu`](https://github.com/VPMUnleashed/vpmu) release assets (a tarball with the VPX plugin folder and its system scripts), repackaged by `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release; amd64 only |
+| `pinone-config-tool` | [`philipellisis/arduino-virtual-pinball-board`](https://github.com/philipellisis/arduino-virtual-pinball-board) release assets: upstream's Linux AppImage, installed unchanged; follows upstream's **latest** release; amd64 only |
 
-All for amd64 and arm64, except `vpx-editor`, `pinscape-cross` and `vpx-plugin-vpmu` (amd64 only)
+All for amd64 and arm64, except `vpx-editor`, `pinscape-cross`, `vpx-plugin-vpmu` and `pinone-config-tool` (amd64 only)
 and `vpx-ssf-test-table` and `vpx-dof-test-table` (one `Architecture: all` package each). GitHub rejects git files over 100 MB but allows much
 larger release assets, so the `.deb`s live in releases, not in git.
 
@@ -32,13 +33,13 @@ scripts/check-upstream.sh
 
 Read-only. For each package it shows the pinned tag next to upstream's
 latest release (pre-releases are only noted) and marks the ones that have a
-newer release. For vpxtool, pinscape-cross, the two test tables and the VPX plugins, which are pinned to
+newer release. For vpxtool, pinscape-cross, the two test tables, the VPX plugins and pinone-config-tool, which are pinned to
 `latest`, it compares with the version in the apt repo instead.
 
 ## What gets built: `packages.env`
 
 Every package is pinned to an exact upstream release tag (except vpxtool,
-pinscape-cross, the two test tables and the VPX plugins, see below) plus our own packaging revision, in [`packages.env`](packages.env), the only place these
+pinscape-cross, the two test tables, the VPX plugins and pinone-config-tool, see below) plus our own packaging revision, in [`packages.env`](packages.env), the only place these
 are set:
 
 ```sh
@@ -186,6 +187,37 @@ boot ROM for firmware updates), republished unchanged. It depends on
 upstream's (`0.7.0`, the tag without the `v`), so re-publishing a fixed
 build needs a new tag upstream. There's no checksum sidecar upstream either.
 
+## pinone-config-tool
+
+`PINONE_CONFIG_TOOL_TAG=latest`, resolved by `scripts/plan.sh` the same way
+as vpxtool's: **any run** of Build Debian packages builds a new release of
+the PinOne Config Tool if one exists. Version `<tag>-<revision>` (`2.2.2-1`);
+the revision only has to go up for a packaging fix and can stay raised
+across new tags. Set an exact tag (`PINONE_CONFIG_TOOL_TAG=v2.2.2`) to pin it
+instead.
+
+The configuration and firmware tool for PinOne/PinOneX cabinet boards, an
+Electron app. Upstream ships it for Linux only as an AppImage
+(`pinone-config-tool-<version>.AppImage`, x86_64), so the package installs
+that file **unchanged** as
+`/opt/pinone-config-tool/pinone-config-tool.AppImage`, with:
+
+- `/usr/bin/pinone-config-tool`, which runs it with `--no-sandbox`.
+  Chromium's sandbox helper would have to be setuid root, and nothing inside
+  a user's FUSE mount can be.
+- the 256x256 icon taken from the AppImage, a `.desktop` file and a
+  `README.Debian`.
+
+The AppImage's runtime is the older type-2 one, which `dlopen()`s
+`libfuse.so.2`. The package therefore depends on `libfuse2t64` (the image
+doesn't carry it otherwise, so apt pulls it in only when someone installs
+this tool) and on `fuse3` for `fusermount`, plus the Electron libraries
+(GTK 3, NSS, ALSA, gbm, Xss, Xtst). The AppImage is never run at build
+time: the script reads its squashfs at the offset where the ELF runtime ends
+(`unsquashfs -o`) and checks that it holds an x86-64 `pinone-config-tool`.
+The release's `.exe` and `.dmg` assets are never used. **amd64 only:**
+upstream doesn't publish an arm64 AppImage. No checksum sidecar upstream.
+
 ## vpx-ssf-test-table
 
 The SSF Speaker Test table, which VPinOS's menu offers under Testing.
@@ -299,6 +331,7 @@ WIVRN_VERSION=$WIVRN_TAG OUTDIR=$PWD/dist scripts/build-wivrn-deb.sh
 VPX_EDITOR_VERSION=$VPX_EDITOR_TAG OUTDIR=$PWD/dist scripts/build-vpx-editor-deb.sh   # amd64 only
 VPXTOOL_VERSION=$VPXTOOL_TAG PACKAGE_REVISION=$VPXTOOL_REVISION OUTDIR=$PWD/dist scripts/build-vpxtool-deb.sh   # needs binutils
 PINSCAPE_CROSS_VERSION=$PINSCAPE_CROSS_TAG OUTDIR=$PWD/dist scripts/build-pinscape-cross-deb.sh   # amd64 only
+PINONE_CONFIG_TOOL_VERSION=$PINONE_CONFIG_TOOL_TAG PACKAGE_REVISION=$PINONE_CONFIG_TOOL_REVISION OUTDIR=$PWD/dist scripts/build-pinone-config-tool-deb.sh   # amd64 only, needs binutils file squashfs-tools
 ```
 
 xrizer builds for the host's architecture only and needs Rust 1.85 or newer

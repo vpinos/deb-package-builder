@@ -73,6 +73,9 @@ jobs:
       tag_vpx_plugin_gmc: ${{ steps.plan.outputs.tag_vpx_plugin_gmc }}
       build_pup_layer_editor: ${{ steps.plan.outputs.build_pup_layer_editor }}
       version_pup_layer_editor: ${{ steps.plan.outputs.version_pup_layer_editor }}
+      build_pinone_config_tool: ${{ steps.plan.outputs.build_pinone_config_tool }}
+      version_pinone_config_tool: ${{ steps.plan.outputs.version_pinone_config_tool }}
+      tag_pinone_config_tool: ${{ steps.plan.outputs.tag_pinone_config_tool }}
       release_tag: vpinos-debs-${{ github.run_number }}
     steps:
       - name: Check out repository
@@ -114,6 +117,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_plugin_vpmu }}" = true ] && echo "- vpx-plugin-vpmu ${{ needs.plan.outputs.version_vpx_plugin_vpmu }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_gmc }}" = true ] && echo "- vpx-plugin-gmc ${{ needs.plan.outputs.version_vpx_plugin_gmc }}"
             [ "${{ needs.plan.outputs.build_pup_layer_editor }}" = true ] && echo "- pup-layer-editor ${{ needs.plan.outputs.version_pup_layer_editor }} (all architectures)"
+            [ "${{ needs.plan.outputs.build_pinone_config_tool }}" = true ] && echo "- pinone-config-tool ${{ needs.plan.outputs.version_pinone_config_tool }} (amd64 only)"
             echo
             echo "amd64 + arm64 unless noted. Publish with vpinos/deb-repo's \"Update apt repository\" (source_repo=vpinos/deb-package-builder, tag $RELEASE_TAG)."
           } > notes.md
@@ -691,9 +695,49 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/pup-layer-editor/*.deb dist/pup-layer-editor/*.sha256 --clobber
 
+  pinone-config-tool:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_pinone_config_tool == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Upstream only publishes an x86_64 AppImage.
+        arch: [amd64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pinone-config-tool packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl dpkg-dev file jq squashfs-tools
+
+      - name: Package the pinone-config-tool AppImage
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/pinone-config-tool
+          # The tag plan.sh resolved (PINONE_CONFIG_TOOL_TAG may be "latest").
+          PINONE_CONFIG_TOOL_VERSION: ${{ needs.plan.outputs.tag_pinone_config_tool }}
+        run: |
+          . ./packages.env
+          PACKAGE_REVISION="$PINONE_CONFIG_TOOL_REVISION" scripts/build-pinone-config-tool-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_pinone_config_tool }}
+        run: scripts/finish-debs.sh dist/pinone-config-tool "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/pinone-config-tool/*.deb dist/pinone-config-tool/*.sha256 --clobber
+
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, pup-layer-editor]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, pup-layer-editor, pinone-config-tool]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -716,6 +760,7 @@ jobs:
             vpx-plugin-vpmu=${{ needs.vpx-plugin-vpmu.result }}
             vpx-plugin-gmc=${{ needs.vpx-plugin-gmc.result }}
             pup-layer-editor=${{ needs.pup-layer-editor.result }}
+            pinone-config-tool=${{ needs.pinone-config-tool.result }}
         run: |
           echo "Build results: $RESULTS"
           case " $RESULTS " in
