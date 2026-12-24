@@ -40,7 +40,10 @@
 #                      else out of the package          default 1
 #   PLUGIN_CFG_VERSION exact: plugin.cfg's version must be the tag's.
 #                      prefix: the tag's version must be it or start with
-#                      it + "." (plugin.cfg 1.0, tag v1.0.1)  default exact
+#                      it + "." (plugin.cfg 1.0, tag v1.0.1). any: not
+#                      compared, for a release whose tag versions a bundle
+#                      rather than the plugin (Kiki: tag v1.0.0, plugin.cfg
+#                      0.1.0)                           default exact
 #   PLUGIN_DEPENDS     more Depends, after vpinball     (libegl1, libgles2)
 #   PLUGIN_DOCS        files in the archive (may hold *) to install in
 #                      /usr/share/doc/<PLUGIN_PKG>/      (*/LICENSE */README.md)
@@ -50,7 +53,8 @@
 # archive, the download is checked against it. Fails if plugin.cfg's id
 # isn't PLUGIN_ID, if its version doesn't match the tag, or if the library
 # plugin.cfg names for this architecture is missing or built for another
-# CPU. Every package gets a /usr/share/doc/<PLUGIN_PKG>/copyright naming the
+# CPU. A pre-release-style tag (v1.0.1-alpha1) becomes 1.0.1~alpha1, which
+# sorts below 1.0.1 (scripts/plan.sh's norm_pre). Every package gets a /usr/share/doc/<PLUGIN_PKG>/copyright naming the
 # exact upstream source it was made from.
 set -euo pipefail
 
@@ -74,8 +78,8 @@ case "$arch" in
   *) echo "No VPX plugin build for architecture $arch." >&2; exit 1 ;;
 esac
 case "$cfg_version_mode" in
-  exact | prefix) ;;
-  *) echo "PLUGIN_CFG_VERSION must be exact or prefix, not $cfg_version_mode." >&2; exit 1 ;;
+  exact | prefix | any) ;;
+  *) echo "PLUGIN_CFG_VERSION must be exact, prefix or any, not $cfg_version_mode." >&2; exit 1 ;;
 esac
 
 for tool in curl jq unzip tar readelf sha256sum; do
@@ -212,7 +216,9 @@ if [[ "$cfg_id" != "$PLUGIN_ID" ]]; then
 fi
 cfg_version="$(cfg_get configuration version)"
 tag_version="${version#v}"
-if [[ -z "$cfg_version" ]] \
+if [[ "$cfg_version_mode" == any ]]; then
+  echo "plugin.cfg version ${cfg_version:-(none)}, not compared with the tag $version (PLUGIN_CFG_VERSION=any)."
+elif [[ -z "$cfg_version" ]] \
   || { [[ "$cfg_version_mode" == exact ]] && [[ "$cfg_version" != "$tag_version" ]]; } \
   || { [[ "$cfg_version_mode" == prefix ]] && [[ "$tag_version" != "$cfg_version" && "$tag_version" != "$cfg_version".* ]]; }; then
   echo "plugin.cfg has version \"$cfg_version\", which doesn't match the release tag $version ($cfg_version_mode)." >&2
@@ -229,7 +235,7 @@ if [[ "$machine" != *"$want_machine"* ]]; then
   exit 1
 fi
 
-upstream_version="$(printf '%s' "$tag_version" | tr '_' '.' | sed -E 's/[^A-Za-z0-9.+:~]/./g')"
+upstream_version="$(printf '%s' "$tag_version" | sed -E 's/-([A-Za-z])/~\1/' | tr '_' '.' | sed -E 's/[^A-Za-z0-9.+:~]/./g')"
 package_version="${upstream_version}-${revision}"
 
 pkgroot="$workdir/pkgroot"

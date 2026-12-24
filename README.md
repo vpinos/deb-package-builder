@@ -19,9 +19,10 @@ publishes that release into the signed VPinOS apt repository.
 | `vpx-dof-test-table` | [`superhac/vpx-dof-test-table`](https://github.com/superhac/vpx-dof-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-plugin-qr` | [`superhac/vpx-qr-plugin`](https://github.com/superhac/vpx-qr-plugin) release assets (a zipped VPX plugin folder), repackaged by the generic `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release |
 | `vpx-plugin-vpmu` | [`VPMUnleashed/vpmu`](https://github.com/VPMUnleashed/vpmu) release assets (a tarball with the VPX plugin folder and its system scripts), repackaged by `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release; amd64 only |
+| `vpx-plugin-kiki` | [`Kiki-pinball/kiki`](https://github.com/Kiki-pinball/kiki) release assets: only the `kiki/` folder of the Linux Gadget Lite kit, repackaged by `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release; amd64 only |
 | `pinone-config-tool` | [`philipellisis/PinOne`](https://github.com/philipellisis/PinOne) release assets: upstream's Linux AppImage, installed unchanged; follows upstream's **latest** release; amd64 only |
 
-All for amd64 and arm64, except `vpx-editor`, `pinscape-cross`, `vpx-plugin-vpmu` and `pinone-config-tool` (amd64 only)
+All for amd64 and arm64, except `vpx-editor`, `pinscape-cross`, `vpx-plugin-vpmu`, `vpx-plugin-kiki` and `pinone-config-tool` (amd64 only)
 and `vpx-ssf-test-table` and `vpx-dof-test-table` (one `Architecture: all` package each). GitHub rejects git files over 100 MB but allows much
 larger release assets, so the `.deb`s live in releases, not in git.
 
@@ -258,7 +259,8 @@ passes `PLUGIN_PKG`, `PLUGIN_ID`, `PLUGIN_REPO`, `PLUGIN_ASSET` (e.g.
 `qr-{version}-linux-{arch}.zip`; `{version}` = tag without `v`, `{tag}` =
 the tag as is, `{arch}` = `x64`/`aarch64`; `.zip`, `.tar.gz` or `.tgz`) and
 `PLUGIN_SUMMARY`. Like vpxtool: `<PKG>_TAG=latest`, version
-`<tag>-<revision>`, amd64 + arm64 (both repacked on the amd64 runner)
+`<tag>-<revision>` (an `-alpha`/`-beta` tag becomes `~alpha`/`~beta`,
+which sorts below the release), amd64 + arm64 (both repacked on the amd64 runner)
 unless upstream has only one.
 
 The archive's plugin folder goes unchanged to
@@ -274,7 +276,7 @@ the optional variables (all in the script's header):
 | `PLUGIN_DIR` | `<ID>` | where the plugin folder is (`*` allowed, one match) |
 | `PLUGIN_SCRIPTS` | `scripts` | where the scripts folder is (`*` allowed, may be missing) |
 | `PLUGIN_STRICT` | `1` | `0`: leave the archive's other files out instead of failing |
-| `PLUGIN_CFG_VERSION` | `exact` | `prefix`: `plugin.cfg` version `1.0` is fine for tag `v1.0.1` |
+| `PLUGIN_CFG_VERSION` | `exact` | `prefix`: `plugin.cfg` version `1.0` is fine for tag `v1.0.1`; `any`: not compared (the tag versions a bundle, not the plugin) |
 | `PLUGIN_DEPENDS` | none | more `Depends` (libraries the plugin loads at run time) |
 | `PLUGIN_DOCS` | none | archive files for `/usr/share/doc/<pkg>/` (license, README) |
 
@@ -289,7 +291,9 @@ Adding a plugin: `notes/vpx-plugins.md` in the VPinOS workspace notes,
 | Package | ID | Upstream | Archs | Layout |
 |---|---|---|---|---|
 | `vpx-plugin-qr` | `QR` | `superhac/vpx-qr-plugin` | amd64, arm64 | default |
-| `vpx-plugin-vpmu` | `VPMU` | `VPMUnleashed/vpmu` | amd64 | tarball: `*/plugins/vpmu`, `*/scripts`, docs; `prefix` version check |
+| `vpx-plugin-vpmu` | `VPMU` | `VPMUnleashed/vpmu` | amd64 | tarball: `*/plugins/vpmu`, `*/scripts`, docs |
+| `vpx-plugin-gmc` | `GMC` | `vpinball/vpx-gmc-plugin` | amd64, arm64 | tarball: `gmc`, a commit hash in the asset name |
+| `vpx-plugin-kiki` | `Kiki` | `Kiki-pinball/kiki` | amd64 | tarball (`kiki-gadget-lite-linux-x64.tar.gz`): `*/kiki`, scripts from `*/kiki/assets`, nothing else; `any` version check |
 
 ## xrizer
 

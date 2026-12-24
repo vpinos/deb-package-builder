@@ -71,6 +71,9 @@ jobs:
       build_vpx_plugin_gmc: ${{ steps.plan.outputs.build_vpx_plugin_gmc }}
       version_vpx_plugin_gmc: ${{ steps.plan.outputs.version_vpx_plugin_gmc }}
       tag_vpx_plugin_gmc: ${{ steps.plan.outputs.tag_vpx_plugin_gmc }}
+      build_vpx_plugin_kiki: ${{ steps.plan.outputs.build_vpx_plugin_kiki }}
+      version_vpx_plugin_kiki: ${{ steps.plan.outputs.version_vpx_plugin_kiki }}
+      tag_vpx_plugin_kiki: ${{ steps.plan.outputs.tag_vpx_plugin_kiki }}
       build_pup_layer_editor: ${{ steps.plan.outputs.build_pup_layer_editor }}
       version_pup_layer_editor: ${{ steps.plan.outputs.version_pup_layer_editor }}
       build_pinone_config_tool: ${{ steps.plan.outputs.build_pinone_config_tool }}
@@ -116,6 +119,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
             [ "${{ needs.plan.outputs.build_vpx_plugin_vpmu }}" = true ] && echo "- vpx-plugin-vpmu ${{ needs.plan.outputs.version_vpx_plugin_vpmu }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_gmc }}" = true ] && echo "- vpx-plugin-gmc ${{ needs.plan.outputs.version_vpx_plugin_gmc }}"
+            [ "${{ needs.plan.outputs.build_vpx_plugin_kiki }}" = true ] && echo "- vpx-plugin-kiki ${{ needs.plan.outputs.version_vpx_plugin_kiki }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_pup_layer_editor }}" = true ] && echo "- pup-layer-editor ${{ needs.plan.outputs.version_pup_layer_editor }} (all architectures)"
             [ "${{ needs.plan.outputs.build_pinone_config_tool }}" = true ] && echo "- pinone-config-tool ${{ needs.plan.outputs.version_pinone_config_tool }} (amd64 only)"
             echo
@@ -661,6 +665,62 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-gmc/*.deb dist/vpx-plugin-gmc/*.sha256 --clobber
 
+  vpx-plugin-kiki:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_vpx_plugin_kiki == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Upstream only publishes a Linux x64 kit.
+        arch: [amd64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install VPX plugin packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils curl dpkg-dev jq unzip
+
+      - name: Build vpx-plugin-kiki .deb from release asset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/vpx-plugin-kiki
+          PLUGIN_PKG: vpx-plugin-kiki
+          PLUGIN_ID: Kiki
+          PLUGIN_REPO: Kiki-pinball/kiki
+          PLUGIN_ASSET: "kiki-gadget-lite-linux-{arch}.tar.gz"
+          PLUGIN_SUMMARY: "Kiki: Stern SPIKE 2 game firmware for Visual Pinball tables"
+          # The Gadget Lite kit's top folder holds kiki/ (the plugin and its
+          # runtime), the Gadget program, docs/ and READMEs: only kiki/ goes
+          # in the package, and kiki/assets/kikicontroller.vbs also goes to
+          # the user's VPX scripts/ folder.
+          PLUGIN_DIR: "*/kiki"
+          PLUGIN_SCRIPTS: "*/kiki/assets"
+          PLUGIN_STRICT: "0"
+          # The tag versions the kit (v1.0.0); plugin.cfg says 0.1.0.
+          PLUGIN_CFG_VERSION: any
+          # The runtime loads EGL/GLES at run time (dlopen), not linked.
+          PLUGIN_DEPENDS: "libegl1, libgles2"
+          # The tag plan.sh resolved (VPX_PLUGIN_KIKI_TAG may be "latest").
+          PLUGIN_VERSION: ${{ needs.plan.outputs.tag_vpx_plugin_kiki }}
+        run: |
+          . ./packages.env
+          PACKAGE_REVISION="$VPX_PLUGIN_KIKI_REVISION" scripts/build-vpx-plugin-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_vpx_plugin_kiki }}
+        run: scripts/finish-debs.sh dist/vpx-plugin-kiki "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-kiki/*.deb dist/vpx-plugin-kiki/*.sha256 --clobber
+
   pup-layer-editor:
     needs: [plan, create-release]
     if: needs.plan.outputs.build_pup_layer_editor == 'true' && needs.create-release.result == 'success'
@@ -737,7 +797,7 @@ jobs:
 
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, pup-layer-editor, pinone-config-tool]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, vpx-plugin-kiki, pup-layer-editor, pinone-config-tool]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -759,6 +819,7 @@ jobs:
             vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}
             vpx-plugin-vpmu=${{ needs.vpx-plugin-vpmu.result }}
             vpx-plugin-gmc=${{ needs.vpx-plugin-gmc.result }}
+            vpx-plugin-kiki=${{ needs.vpx-plugin-kiki.result }}
             pup-layer-editor=${{ needs.pup-layer-editor.result }}
             pinone-config-tool=${{ needs.pinone-config-tool.result }}
         run: |

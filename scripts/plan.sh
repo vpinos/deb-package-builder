@@ -9,8 +9,8 @@
 # Packages are built for amd64 and arm64, except vpx-editor and
 # pinscape-cross (amd64 only: upstream has no arm64 build) and
 # vpx-ssf-test-table and vpx-dof-test-table (Architecture: all, built once). VPX plugins
-# (vpx-plugin-*) are amd64 + arm64, except vpx-plugin-vpmu (amd64 only: upstream
-# has no arm64 build), pup-layer-editor (Architecture: all) and
+# (vpx-plugin-*) are amd64 + arm64, except vpx-plugin-vpmu and vpx-plugin-kiki
+# (amd64 only: upstream has no Linux arm64 build), pup-layer-editor (Architecture: all) and
 # pinone-config-tool (amd64 only: upstream has no arm64 AppImage). A package name's "-" becomes "_" in its
 # packages.env variables and $GITHUB_OUTPUT keys (vpx-editor ->
 # VPX_EDITOR_TAG, build_vpx_editor).
@@ -42,7 +42,7 @@ apt_repo="${APT_REPO:-vpinos/deb-repo}"
 apt_tag="${APT_TAG:-apt}"
 archs_for() { # <pkg>
   case "$1" in
-    vpx-editor | pinscape-cross | vpx-plugin-vpmu | pinone-config-tool) echo "amd64" ;;
+    vpx-editor | pinscape-cross | vpx-plugin-vpmu | vpx-plugin-kiki | pinone-config-tool) echo "amd64" ;;
     vpx-ssf-test-table | vpx-dof-test-table | pup-layer-editor) echo "all" ;;
     *) echo "amd64 arm64" ;;
   esac
@@ -67,9 +67,10 @@ expected_version() { # <pkg> <arch>
     vpxtool)   echo "$(norm "${VPXTOOL_TAG#v}")-${VPXTOOL_REVISION}" ;;
     vpx-ssf-test-table) echo "$(norm "${VPX_SSF_TEST_TABLE_TAG#v}")-${VPX_SSF_TEST_TABLE_REVISION}" ;;
     vpx-dof-test-table) echo "$(norm "${VPX_DOF_TEST_TABLE_TAG#v}")-${VPX_DOF_TEST_TABLE_REVISION}" ;;
-    vpx-plugin-qr) echo "$(norm "${VPX_PLUGIN_QR_TAG#v}")-${VPX_PLUGIN_QR_REVISION}" ;;
-    vpx-plugin-vpmu) echo "$(norm "${VPX_PLUGIN_VPMU_TAG#v}")-${VPX_PLUGIN_VPMU_REVISION}" ;;
-    vpx-plugin-gmc) echo "$(norm "${VPX_PLUGIN_GMC_TAG#v}")-${VPX_PLUGIN_GMC_REVISION}" ;;
+    vpx-plugin-qr) echo "$(norm_pre "${VPX_PLUGIN_QR_TAG#v}")-${VPX_PLUGIN_QR_REVISION}" ;;
+    vpx-plugin-vpmu) echo "$(norm_pre "${VPX_PLUGIN_VPMU_TAG#v}")-${VPX_PLUGIN_VPMU_REVISION}" ;;
+    vpx-plugin-gmc) echo "$(norm_pre "${VPX_PLUGIN_GMC_TAG#v}")-${VPX_PLUGIN_GMC_REVISION}" ;;
+    vpx-plugin-kiki) echo "$(norm_pre "${VPX_PLUGIN_KIKI_TAG#v}")-${VPX_PLUGIN_KIKI_REVISION}" ;;
     # VPinOS's own version for a pinned upstream commit (no upstream releases).
     pup-layer-editor) echo "$(norm "${PUP_LAYER_EDITOR_TAG#v}")-${PUP_LAYER_EDITOR_REVISION}" ;;
     pinone-config-tool) echo "$(norm "${PINONE_CONFIG_TOOL_TAG#v}")-${PINONE_CONFIG_TOOL_REVISION}" ;;
@@ -102,11 +103,12 @@ upstream_repo() {
     vpx-plugin-qr) echo "${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}" ;;
     vpx-plugin-vpmu) echo "${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}" ;;
     vpx-plugin-gmc) echo "${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}" ;;
+    vpx-plugin-kiki) echo "${VPX_PLUGIN_KIKI_REPO:-Kiki-pinball/kiki}" ;;
     pinone-config-tool) echo "${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}" ;;
     *) return 1 ;;
   esac
 }
-for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc pinone-config-tool; do
+for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-kiki pinone-config-tool; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   if [[ "${!tagvar}" == "latest" ]]; then
@@ -135,7 +137,7 @@ summary "| Package | Pinned | Version | Published | Action |"
 summary "|---|---|---|---|---|"
 errors=0
 any=false
-for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc pup-layer-editor pinone-config-tool; do
+for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-kiki pup-layer-editor pinone-config-tool; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   tag="${!tagvar}"

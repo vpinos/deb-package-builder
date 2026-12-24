@@ -40,11 +40,13 @@ packages=(
   "vpx-plugin-qr ${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}"
   "vpx-plugin-vpmu ${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}"
   "vpx-plugin-gmc ${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}"
+  "vpx-plugin-kiki ${VPX_PLUGIN_KIKI_REPO:-Kiki-pinball/kiki}"
   "pup-layer-editor ${PUP_LAYER_EDITOR_REPO:-dvdfloow/vpinOS-pup-layer-editor}"
   "pinone-config-tool ${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}"
 )
 
 packages_file=""
+# (a ~alpha version, from an -alpha tag, maps back to the tag's -alpha)
 published_tag() { # <pkg> -> "v<upstream version>" from the apt repo (amd64, or all)
   if [[ -z "$packages_file" ]]; then
     packages_file="$(mktemp)"
@@ -55,7 +57,7 @@ published_tag() { # <pkg> -> "v<upstream version>" from the apt repo (amd64, or 
     { n="";v="";a=""
       for(i=1;i<=NF;i++){ if($i~/^Package: /)n=substr($i,10); if($i~/^Version: /)v=substr($i,10); if($i~/^Architecture: /)a=substr($i,15) }
       if(n==p && (a=="amd64" || a=="all")) print v }' "$packages_file" \
-    | sort -V | tail -n1 | sed -E 's/^[0-9]+://; s/-[^-]+$//; s/^/v/'
+    | sort -V | tail -n1 | sed -E 's/^[0-9]+://; s/-[^-]+$//; s/~([A-Za-z])/-\1/; s/^/v/'
 }
 
 printf '%-19s %-26s %-26s %s\n' PACKAGE PINNED UPSTREAM STATUS
