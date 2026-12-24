@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Packages a philipellisis/arduino-virtual-pinball-board release's Linux
-# AppImage as pinone-config-tool_<tag>-<rev>_amd64.deb.
+# Packages a philipellisis/PinOne release's Linux AppImage as
+# pinone-config-tool_<tag>-<rev>_amd64.deb. (Up to 2.2.2 the tool came
+# from philipellisis/arduino-virtual-pinball-board; 3.x is released here.)
 #
-# The PinOne Config Tool configures (and flashes, with its bundled avrdude)
-# the PinOne/PinOneX Arduino cabinet boards. It's an Electron app that
-# upstream only ships for Linux as an AppImage (x86_64), so the AppImage is
-# installed unchanged, as /opt/pinone-config-tool/pinone-config-tool.AppImage,
+# The PinOne Config Tool configures and flashes PinOne cabinet boards:
+# the Arduino PinOne/PinOneX with its bundled avrdude, the ESP32 boards
+# with its bundled esptool. It's an Electron app that upstream only ships
+# for Linux as an AppImage (x86_64), so the AppImage is installed
+# unchanged, as /opt/pinone-config-tool/pinone-config-tool.AppImage,
 # and /usr/bin/pinone-config-tool runs it. Taking a new upstream release is
 # then just a rebuild: nothing inside the AppImage is unpacked or patched.
 #
@@ -27,7 +29,7 @@
 # tag that scripts/plan.sh resolved, so plan and build always agree.
 set -euo pipefail
 
-repo="${PINONE_CONFIG_TOOL_REPO:-philipellisis/arduino-virtual-pinball-board}"
+repo="${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}"
 version="${PINONE_CONFIG_TOOL_VERSION:-latest}"
 revision="${PACKAGE_REVISION:-1}"
 workdir="${WORKDIR:-$PWD/.build/pinone-config-tool}"
@@ -62,7 +64,8 @@ else
 fi
 
 # The release also carries the Windows .exe and the macOS .dmgs; only the
-# one .AppImage is wanted (pinone-config-tool-<version>.AppImage).
+# one .AppImage is wanted (pinone-config-tool.AppImage; 2.2.2 and older
+# named it pinone-config-tool-<version>.AppImage).
 asset_name="$(jq -r \
   '[.assets[] | select(.name | test("^pinone-config-tool.*\\.AppImage$"))][0].name // empty' \
   "$release_json")"
@@ -152,9 +155,8 @@ Updates come from the VPinOS apt repository (Update VPinOS), not from the
 tool itself: /opt is read-only for the user, so its own updater can't
 replace the AppImage.
 
-Flashing PinOne/PinOneX (AVR) firmware uses the avrdude bundled in the
-AppImage. Upstream only bundles esptool for Windows, so ESP32 boards can't
-be flashed from Linux with this tool.
+Flashing firmware uses the tools bundled in the AppImage: avrdude for the
+PinOne/PinOneX (AVR) boards, esptool for the ESP32 boards.
 
 USB access: VPinOS's 70-vpinos-usb-open.rules opens USB serial ports and
 hidraw devices to the plugdev group.
@@ -174,9 +176,9 @@ Section: utils
 Priority: optional
 Homepage: https://github.com/${repo}
 Description: Configuration tool for PinOne virtual pinball controller boards
- The PinOne Config Tool configures PinOne and PinOneX Arduino-based
- cabinet controller boards (buttons, plunger, accelerometer, outputs)
- over USB, and updates their firmware.
+ The PinOne Config Tool configures PinOne cabinet controller boards
+ (the Arduino-based PinOne/PinOneX and the ESP32 boards: buttons,
+ plunger, accelerometer, outputs) over USB, and updates their firmware.
  This package installs upstream's Linux AppImage unchanged and runs it
  through libfuse2.
 CONTROL

@@ -41,7 +41,7 @@ packages=(
   "vpx-plugin-vpmu ${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}"
   "vpx-plugin-gmc ${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}"
   "pup-layer-editor ${PUP_LAYER_EDITOR_REPO:-dvdfloow/vpinOS-pup-layer-editor}"
-  "pinone-config-tool ${PINONE_CONFIG_TOOL_REPO:-philipellisis/arduino-virtual-pinball-board}"
+  "pinone-config-tool ${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}"
 )
 
 packages_file=""

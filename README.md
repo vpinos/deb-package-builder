@@ -19,7 +19,7 @@ publishes that release into the signed VPinOS apt repository.
 | `vpx-dof-test-table` | [`superhac/vpx-dof-test-table`](https://github.com/superhac/vpx-dof-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-plugin-qr` | [`superhac/vpx-qr-plugin`](https://github.com/superhac/vpx-qr-plugin) release assets (a zipped VPX plugin folder), repackaged by the generic `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release |
 | `vpx-plugin-vpmu` | [`VPMUnleashed/vpmu`](https://github.com/VPMUnleashed/vpmu) release assets (a tarball with the VPX plugin folder and its system scripts), repackaged by `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release; amd64 only |
-| `pinone-config-tool` | [`philipellisis/arduino-virtual-pinball-board`](https://github.com/philipellisis/arduino-virtual-pinball-board) release assets: upstream's Linux AppImage, installed unchanged; follows upstream's **latest** release; amd64 only |
+| `pinone-config-tool` | [`philipellisis/PinOne`](https://github.com/philipellisis/PinOne) release assets: upstream's Linux AppImage, installed unchanged; follows upstream's **latest** release; amd64 only |
 
 All for amd64 and arm64, except `vpx-editor`, `pinscape-cross`, `vpx-plugin-vpmu` and `pinone-config-tool` (amd64 only)
 and `vpx-ssf-test-table` and `vpx-dof-test-table` (one `Architecture: all` package each). GitHub rejects git files over 100 MB but allows much
@@ -191,14 +191,17 @@ build needs a new tag upstream. There's no checksum sidecar upstream either.
 
 `PINONE_CONFIG_TOOL_TAG=latest`, resolved by `scripts/plan.sh` the same way
 as vpxtool's: **any run** of Build Debian packages builds a new release of
-the PinOne Config Tool if one exists. Version `<tag>-<revision>` (`2.2.2-1`);
+the PinOne Config Tool if one exists. Version `<tag>-<revision>` (`3.4.0-1`);
 the revision only has to go up for a packaging fix and can stay raised
-across new tags. Set an exact tag (`PINONE_CONFIG_TOOL_TAG=v2.2.2`) to pin it
-instead.
+across new tags. Set an exact tag (`PINONE_CONFIG_TOOL_TAG=v3.4.0`) to pin it
+instead. Releases come from [`philipellisis/PinOne`](https://github.com/philipellisis/PinOne)
+(3.0.0 and later); up to 2.2.2 they came from
+`philipellisis/arduino-virtual-pinball-board`.
 
-The configuration and firmware tool for PinOne/PinOneX cabinet boards, an
-Electron app. Upstream ships it for Linux only as an AppImage
-(`pinone-config-tool-<version>.AppImage`, x86_64), so the package installs
+The configuration and firmware tool for PinOne cabinet boards (the Arduino
+PinOne/PinOneX, flashed with the bundled avrdude, and the ESP32 boards,
+flashed with the bundled esptool), an Electron app. Upstream ships it for
+Linux only as an AppImage (`pinone-config-tool.AppImage`, x86_64), so the package installs
 that file **unchanged** as
 `/opt/pinone-config-tool/pinone-config-tool.AppImage`, with:
 

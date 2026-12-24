@@ -102,7 +102,7 @@ upstream_repo() {
     vpx-plugin-qr) echo "${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}" ;;
     vpx-plugin-vpmu) echo "${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}" ;;
     vpx-plugin-gmc) echo "${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}" ;;
-    pinone-config-tool) echo "${PINONE_CONFIG_TOOL_REPO:-philipellisis/arduino-virtual-pinball-board}" ;;
+    pinone-config-tool) echo "${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}" ;;
     *) return 1 ;;
   esac
 }
