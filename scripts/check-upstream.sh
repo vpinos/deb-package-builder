@@ -40,6 +40,7 @@ packages=(
   "vpx-plugin-qr ${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}"
   "vpx-plugin-vpmu ${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}"
   "vpx-plugin-gmc ${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}"
+  "vpx-plugin-jsmedia ${VPX_PLUGIN_JSMEDIA_REPO:-vpinball/vpx-jsmedia-plugin}"
   "vpx-plugin-kiki ${VPX_PLUGIN_KIKI_REPO:-Kiki-pinball/kiki}"
   "pup-layer-editor ${PUP_LAYER_EDITOR_REPO:-dvdfloow/vpinOS-pup-layer-editor}"
   "pinone-config-tool ${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}"

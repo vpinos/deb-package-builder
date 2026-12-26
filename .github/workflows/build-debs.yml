@@ -71,6 +71,9 @@ jobs:
       build_vpx_plugin_gmc: ${{ steps.plan.outputs.build_vpx_plugin_gmc }}
       version_vpx_plugin_gmc: ${{ steps.plan.outputs.version_vpx_plugin_gmc }}
       tag_vpx_plugin_gmc: ${{ steps.plan.outputs.tag_vpx_plugin_gmc }}
+      build_vpx_plugin_jsmedia: ${{ steps.plan.outputs.build_vpx_plugin_jsmedia }}
+      version_vpx_plugin_jsmedia: ${{ steps.plan.outputs.version_vpx_plugin_jsmedia }}
+      tag_vpx_plugin_jsmedia: ${{ steps.plan.outputs.tag_vpx_plugin_jsmedia }}
       build_vpx_plugin_kiki: ${{ steps.plan.outputs.build_vpx_plugin_kiki }}
       version_vpx_plugin_kiki: ${{ steps.plan.outputs.version_vpx_plugin_kiki }}
       tag_vpx_plugin_kiki: ${{ steps.plan.outputs.tag_vpx_plugin_kiki }}
@@ -119,6 +122,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
             [ "${{ needs.plan.outputs.build_vpx_plugin_vpmu }}" = true ] && echo "- vpx-plugin-vpmu ${{ needs.plan.outputs.version_vpx_plugin_vpmu }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_gmc }}" = true ] && echo "- vpx-plugin-gmc ${{ needs.plan.outputs.version_vpx_plugin_gmc }}"
+            [ "${{ needs.plan.outputs.build_vpx_plugin_jsmedia }}" = true ] && echo "- vpx-plugin-jsmedia ${{ needs.plan.outputs.version_vpx_plugin_jsmedia }}"
             [ "${{ needs.plan.outputs.build_vpx_plugin_kiki }}" = true ] && echo "- vpx-plugin-kiki ${{ needs.plan.outputs.version_vpx_plugin_kiki }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_pup_layer_editor }}" = true ] && echo "- pup-layer-editor ${{ needs.plan.outputs.version_pup_layer_editor }} (all architectures)"
             [ "${{ needs.plan.outputs.build_pinone_config_tool }}" = true ] && echo "- pinone-config-tool ${{ needs.plan.outputs.version_pinone_config_tool }} (amd64 only)"
@@ -665,6 +669,59 @@ jobs:
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-gmc/*.deb dist/vpx-plugin-gmc/*.sha256 --clobber
 
+  vpx-plugin-jsmedia:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_vpx_plugin_jsmedia == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Only repacks upstream's tarballs, so arm64 builds on the amd64 runner too.
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install VPX plugin packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binutils curl dpkg-dev jq unzip
+
+      - name: Build vpx-plugin-jsmedia .deb from release asset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/vpx-plugin-jsmedia
+          PLUGIN_PKG: vpx-plugin-jsmedia
+          PLUGIN_ID: JSMedia
+          PLUGIN_REPO: vpinball/vpx-jsmedia-plugin
+          # The * is the commit hash upstream puts in every asset name
+          # (vpx-jsmedia-plugin-0.1.0-9780193-linux-x64.tar.gz).
+          PLUGIN_ASSET: "vpx-jsmedia-plugin-{version}-*-linux-{arch}.tar.gz"
+          PLUGIN_SUMMARY: "JS Media: JavaScript media controller (GLF/MPF backbox screens) for Visual Pinball"
+          # The tarball holds only jsmedia/ (lowercase; plugin.cfg's id is
+          # JSMedia). No .vbs script, so no PLUGIN_SCRIPTS.
+          PLUGIN_DIR: jsmedia
+          # The plugin renders through wgpu (WebGPU), which loads these at
+          # run time (dlopen), not linked: Vulkan, or EGL/GLES via Wayland.
+          PLUGIN_DEPENDS: "libvulkan1, libegl1, libwayland-egl1"
+          # The tag plan.sh resolved (VPX_PLUGIN_JSMEDIA_TAG may be "latest").
+          PLUGIN_VERSION: ${{ needs.plan.outputs.tag_vpx_plugin_jsmedia }}
+        run: |
+          . ./packages.env
+          PACKAGE_REVISION="$VPX_PLUGIN_JSMEDIA_REVISION" scripts/build-vpx-plugin-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_vpx_plugin_jsmedia }}
+        run: scripts/finish-debs.sh dist/vpx-plugin-jsmedia "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/vpx-plugin-jsmedia/*.deb dist/vpx-plugin-jsmedia/*.sha256 --clobber
+
   vpx-plugin-kiki:
     needs: [plan, create-release]
     if: needs.plan.outputs.build_vpx_plugin_kiki == 'true' && needs.create-release.result == 'success'
@@ -797,7 +854,7 @@ jobs:
 
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, vpx-plugin-kiki, pup-layer-editor, pinone-config-tool]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, vpx-plugin-jsmedia, vpx-plugin-kiki, pup-layer-editor, pinone-config-tool]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -819,6 +876,7 @@ jobs:
             vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}
             vpx-plugin-vpmu=${{ needs.vpx-plugin-vpmu.result }}
             vpx-plugin-gmc=${{ needs.vpx-plugin-gmc.result }}
+            vpx-plugin-jsmedia=${{ needs.vpx-plugin-jsmedia.result }}
             vpx-plugin-kiki=${{ needs.vpx-plugin-kiki.result }}
             pup-layer-editor=${{ needs.pup-layer-editor.result }}
             pinone-config-tool=${{ needs.pinone-config-tool.result }}

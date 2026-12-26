@@ -70,6 +70,7 @@ expected_version() { # <pkg> <arch>
     vpx-plugin-qr) echo "$(norm_pre "${VPX_PLUGIN_QR_TAG#v}")-${VPX_PLUGIN_QR_REVISION}" ;;
     vpx-plugin-vpmu) echo "$(norm_pre "${VPX_PLUGIN_VPMU_TAG#v}")-${VPX_PLUGIN_VPMU_REVISION}" ;;
     vpx-plugin-gmc) echo "$(norm_pre "${VPX_PLUGIN_GMC_TAG#v}")-${VPX_PLUGIN_GMC_REVISION}" ;;
+    vpx-plugin-jsmedia) echo "$(norm_pre "${VPX_PLUGIN_JSMEDIA_TAG#v}")-${VPX_PLUGIN_JSMEDIA_REVISION}" ;;
     vpx-plugin-kiki) echo "$(norm_pre "${VPX_PLUGIN_KIKI_TAG#v}")-${VPX_PLUGIN_KIKI_REVISION}" ;;
     # VPinOS's own version for a pinned upstream commit (no upstream releases).
     pup-layer-editor) echo "$(norm "${PUP_LAYER_EDITOR_TAG#v}")-${PUP_LAYER_EDITOR_REVISION}" ;;
@@ -103,12 +104,13 @@ upstream_repo() {
     vpx-plugin-qr) echo "${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}" ;;
     vpx-plugin-vpmu) echo "${VPX_PLUGIN_VPMU_REPO:-VPMUnleashed/vpmu}" ;;
     vpx-plugin-gmc) echo "${VPX_PLUGIN_GMC_REPO:-vpinball/vpx-gmc-plugin}" ;;
+    vpx-plugin-jsmedia) echo "${VPX_PLUGIN_JSMEDIA_REPO:-vpinball/vpx-jsmedia-plugin}" ;;
     vpx-plugin-kiki) echo "${VPX_PLUGIN_KIKI_REPO:-Kiki-pinball/kiki}" ;;
     pinone-config-tool) echo "${PINONE_CONFIG_TOOL_REPO:-philipellisis/PinOne}" ;;
     *) return 1 ;;
   esac
 }
-for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-kiki pinone-config-tool; do
+for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-jsmedia vpx-plugin-kiki pinone-config-tool; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   if [[ "${!tagvar}" == "latest" ]]; then
@@ -137,7 +139,7 @@ summary "| Package | Pinned | Version | Published | Action |"
 summary "|---|---|---|---|---|"
 errors=0
 any=false
-for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-kiki pup-layer-editor pinone-config-tool; do
+for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-jsmedia vpx-plugin-kiki pup-layer-editor pinone-config-tool; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   tag="${!tagvar}"

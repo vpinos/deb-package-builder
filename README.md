@@ -293,6 +293,7 @@ Adding a plugin: `notes/vpx-plugins.md` in the VPinOS workspace notes,
 | `vpx-plugin-qr` | `QR` | `superhac/vpx-qr-plugin` | amd64, arm64 | default |
 | `vpx-plugin-vpmu` | `VPMU` | `VPMUnleashed/vpmu` | amd64 | tarball: `*/plugins/vpmu`, `*/scripts`, docs |
 | `vpx-plugin-gmc` | `GMC` | `vpinball/vpx-gmc-plugin` | amd64, arm64 | tarball: `gmc`, a commit hash in the asset name |
+| `vpx-plugin-jsmedia` | `JSMedia` | `vpinball/vpx-jsmedia-plugin` | amd64, arm64 | tarball: `jsmedia`, a commit hash in the asset name, no script |
 | `vpx-plugin-kiki` | `Kiki` | `Kiki-pinball/kiki` | amd64 | tarball (`kiki-gadget-lite-linux-x64.tar.gz`): `*/kiki`, scripts from `*/kiki/assets`, nothing else; `any` version check |
 
 ## xrizer
