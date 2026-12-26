@@ -6,7 +6,7 @@
 # release (GitHub's flag, which skips pre-releases and drafts); a newer
 # pre-release is shown as a note, never as an update.
 #
-# A package pinned to "latest" (vpxtool, pinscape-cross, the test tables, the VPX plugins,
+# A package pinned to "latest" (vpxtool, pinscape-cross, pinscape-kl25z-config, the test tables, the VPX plugins,
 # pinone-config-tool) has nothing pinned to compare, so it
 # is compared with the version in the VPinOS apt repo instead: "update" then
 # means a run of Build Debian packages would build it.
@@ -35,6 +35,7 @@ packages=(
   "vpx-editor ${VPX_EDITOR_REPO:-jsm174/vpx-editor}"
   "vpxtool    ${VPXTOOL_REPO:-francisdb/vpxtool}"
   "pinscape-cross ${PINSCAPE_CROSS_REPO:-superhac/pinscape-cross}"
+  "pinscape-kl25z-config ${PINSCAPE_KL25Z_CONFIG_REPO:-francisdb/pinscape-kl25z-config}"
   "vpx-ssf-test-table ${VPX_SSF_TEST_TABLE_REPO:-superhac/vpx-ssf-test-table}"
   "vpx-dof-test-table ${VPX_DOF_TEST_TABLE_REPO:-superhac/vpx-dof-test-table}"
   "vpx-plugin-qr ${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}"
@@ -119,7 +120,7 @@ done
 echo
 if (( updates )); then
   echo "$updates update(s). Pin the new tag in packages.env (revision back to 1) and push;"
-  echo "for vpxtool, pinscape-cross, the test tables, the VPX plugins and pinone-config-tool just run Build Debian packages."
+  echo "for vpxtool, pinscape-cross, pinscape-kl25z-config, the test tables, the VPX plugins and pinone-config-tool just run Build Debian packages."
 else
   echo "Everything is on upstream's latest release."
 fi

@@ -56,6 +56,9 @@ jobs:
       tag_vpxtool: ${{ steps.plan.outputs.tag_vpxtool }}
       version_pinscape_cross: ${{ steps.plan.outputs.version_pinscape_cross }}
       tag_pinscape_cross: ${{ steps.plan.outputs.tag_pinscape_cross }}
+      build_pinscape_kl25z_config: ${{ steps.plan.outputs.build_pinscape_kl25z_config }}
+      version_pinscape_kl25z_config: ${{ steps.plan.outputs.version_pinscape_kl25z_config }}
+      tag_pinscape_kl25z_config: ${{ steps.plan.outputs.tag_pinscape_kl25z_config }}
       build_vpx_ssf_test_table: ${{ steps.plan.outputs.build_vpx_ssf_test_table }}
       version_vpx_ssf_test_table: ${{ steps.plan.outputs.version_vpx_ssf_test_table }}
       tag_vpx_ssf_test_table: ${{ steps.plan.outputs.tag_vpx_ssf_test_table }}
@@ -117,6 +120,7 @@ jobs:
             [ "${{ needs.plan.outputs.build_vpx_editor }}" = true ] && echo "- vpx-editor ${{ needs.plan.outputs.version_vpx_editor }} (amd64 only)"
             [ "${{ needs.plan.outputs.build_vpxtool }}" = true ]   && echo "- vpxtool ${{ needs.plan.outputs.version_vpxtool }}"
             [ "${{ needs.plan.outputs.build_pinscape_cross }}" = true ] && echo "- pinscape-cross ${{ needs.plan.outputs.version_pinscape_cross }} (amd64 only)"
+            [ "${{ needs.plan.outputs.build_pinscape_kl25z_config }}" = true ] && echo "- pinscape-kl25z-config ${{ needs.plan.outputs.version_pinscape_kl25z_config }}"
             [ "${{ needs.plan.outputs.build_vpx_ssf_test_table }}" = true ] && echo "- vpx-ssf-test-table ${{ needs.plan.outputs.version_vpx_ssf_test_table }} (all architectures)"
             [ "${{ needs.plan.outputs.build_vpx_dof_test_table }}" = true ] && echo "- vpx-dof-test-table ${{ needs.plan.outputs.version_vpx_dof_test_table }} (all architectures)"
             [ "${{ needs.plan.outputs.build_vpx_plugin_qr }}" = true ] && echo "- vpx-plugin-qr ${{ needs.plan.outputs.version_vpx_plugin_qr }}"
@@ -443,6 +447,43 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
         run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/pinscape-cross/*.deb dist/pinscape-cross/*.sha256 --clobber
+
+  pinscape-kl25z-config:
+    needs: [plan, create-release]
+    if: needs.plan.outputs.build_pinscape_kl25z_config == 'true' && needs.create-release.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install pinscape-kl25z-config packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl dpkg-dev jq
+
+      - name: Fetch pinscape-kl25z-config .deb from release asset
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DEB_ARCH: ${{ matrix.arch }}
+          OUTDIR: ${{ github.workspace }}/dist/pinscape-kl25z-config
+          # The tag plan.sh resolved (PINSCAPE_KL25Z_CONFIG_TAG may be "latest").
+          PINSCAPE_KL25Z_CONFIG_VERSION: ${{ needs.plan.outputs.tag_pinscape_kl25z_config }}
+        run: scripts/build-pinscape-kl25z-config-deb.sh
+
+      - name: Check version and add checksum
+        env:
+          EXPECTED: ${{ needs.plan.outputs.version_pinscape_kl25z_config }}
+        run: scripts/finish-debs.sh dist/pinscape-kl25z-config "$EXPECTED"
+
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" -R "$GITHUB_REPOSITORY" dist/pinscape-kl25z-config/*.deb dist/pinscape-kl25z-config/*.sha256 --clobber
 
   vpx-ssf-test-table:
     needs: [plan, create-release]
@@ -854,7 +895,7 @@ jobs:
 
   # Publishes the draft only if every selected build succeeded.
   finalize:
-    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, vpx-plugin-jsmedia, vpx-plugin-kiki, pup-layer-editor, pinone-config-tool]
+    needs: [plan, create-release, vpinball, vpinfe, vpxconfig, wivrn, xrizer, vpx-editor, vpxtool, pinscape-cross, pinscape-kl25z-config, vpx-ssf-test-table, vpx-dof-test-table, vpx-plugin-qr, vpx-plugin-vpmu, vpx-plugin-gmc, vpx-plugin-jsmedia, vpx-plugin-kiki, pup-layer-editor, pinone-config-tool]
     if: always() && needs.create-release.result == 'success'
     runs-on: ubuntu-24.04
     steps:
@@ -871,6 +912,7 @@ jobs:
             vpx-editor=${{ needs.vpx-editor.result }}
             vpxtool=${{ needs.vpxtool.result }}
             pinscape-cross=${{ needs.pinscape-cross.result }}
+            pinscape-kl25z-config=${{ needs.pinscape-kl25z-config.result }}
             vpx-ssf-test-table=${{ needs.vpx-ssf-test-table.result }}
             vpx-dof-test-table=${{ needs.vpx-dof-test-table.result }}
             vpx-plugin-qr=${{ needs.vpx-plugin-qr.result }}

@@ -25,7 +25,7 @@
 # build_<pkg>=true|false, version_<pkg>=<version>, tag_<pkg>=<tag> and
 # any=true|false to $GITHUB_OUTPUT.
 #
-# A <PKG>_TAG of "latest" (vpxtool, pinscape-cross, the test tables, the VPX plugins and pinone-config-tool use it) is resolved here to upstream's
+# A <PKG>_TAG of "latest" (vpxtool, pinscape-cross, pinscape-kl25z-config, the test tables, the VPX plugins and pinone-config-tool use it) is resolved here to upstream's
 # current latest release tag; the build jobs get that resolved tag through
 # tag_<pkg>, so a release published mid-run can't make plan and build differ.
 # Exits non-zero on any error. Runs locally too (needs gh).
@@ -91,6 +91,12 @@ expected_version() { # <pkg> <arch>
       # Version is the tag without the "v". finish-debs.sh checks it.
       echo "$(norm "${PINSCAPE_CROSS_TAG#v}")"
       ;;
+    pinscape-kl25z-config)
+      # Upstream's own .deb (pinscape-kl25z-config_<version>_<arch>.deb),
+      # whose Version is the tag without the "v", plus "-1".
+      # finish-debs.sh checks it.
+      echo "$(norm "${PINSCAPE_KL25Z_CONFIG_TAG#v}")-1"
+      ;;
   esac
 }
 
@@ -99,6 +105,7 @@ upstream_repo() {
   case "$1" in
     vpxtool) echo "${VPXTOOL_REPO:-francisdb/vpxtool}" ;;
     pinscape-cross) echo "${PINSCAPE_CROSS_REPO:-superhac/pinscape-cross}" ;;
+    pinscape-kl25z-config) echo "${PINSCAPE_KL25Z_CONFIG_REPO:-francisdb/pinscape-kl25z-config}" ;;
     vpx-ssf-test-table) echo "${VPX_SSF_TEST_TABLE_REPO:-superhac/vpx-ssf-test-table}" ;;
     vpx-dof-test-table) echo "${VPX_DOF_TEST_TABLE_REPO:-superhac/vpx-dof-test-table}" ;;
     vpx-plugin-qr) echo "${VPX_PLUGIN_QR_REPO:-superhac/vpx-qr-plugin}" ;;
@@ -110,7 +117,7 @@ upstream_repo() {
     *) return 1 ;;
   esac
 }
-for pkg in vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-jsmedia vpx-plugin-kiki pinone-config-tool; do
+for pkg in vpxtool pinscape-cross pinscape-kl25z-config vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-jsmedia vpx-plugin-kiki pinone-config-tool; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   if [[ "${!tagvar}" == "latest" ]]; then
@@ -139,7 +146,7 @@ summary "| Package | Pinned | Version | Published | Action |"
 summary "|---|---|---|---|---|"
 errors=0
 any=false
-for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-jsmedia vpx-plugin-kiki pup-layer-editor pinone-config-tool; do
+for pkg in vpinball vpinfe vpxconfig wivrn xrizer vpx-editor vpxtool pinscape-cross pinscape-kl25z-config vpx-ssf-test-table vpx-dof-test-table vpx-plugin-qr vpx-plugin-vpmu vpx-plugin-gmc vpx-plugin-jsmedia vpx-plugin-kiki pup-layer-editor pinone-config-tool; do
   key="${pkg//-/_}"
   tagvar="${key^^}_TAG"
   tag="${!tagvar}"
