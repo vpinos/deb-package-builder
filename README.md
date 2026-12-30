@@ -16,6 +16,7 @@ publishes that release into the signed VPinOS apt repository.
 | `vpxtool` | [`francisdb/vpxtool`](https://github.com/francisdb/vpxtool) release assets (static binaries), repackaged; follows upstream's **latest** release |
 | `pinscape-cross` | [`superhac/pinscape-cross`](https://github.com/superhac/pinscape-cross) release assets: upstream's own `.deb`, republished as-is; follows upstream's **latest** release |
 | `pinscape-kl25z-config` | [`francisdb/pinscape-kl25z-config`](https://github.com/francisdb/pinscape-kl25z-config) release assets: upstream's own `.deb`s, republished as-is; follows upstream's **latest** release |
+| `ledwiz-tester` | [`francisdb/ledwiz-tester`](https://github.com/francisdb/ledwiz-tester) release assets: upstream's own `.deb`s, republished as-is; follows upstream's **latest** release |
 | `vpx-ssf-test-table` | [`superhac/vpx-ssf-test-table`](https://github.com/superhac/vpx-ssf-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-dof-test-table` | [`superhac/vpx-dof-test-table`](https://github.com/superhac/vpx-dof-test-table) release assets (a zipped table folder), repackaged; follows upstream's **latest** release |
 | `vpx-plugin-qr` | [`superhac/vpx-qr-plugin`](https://github.com/superhac/vpx-qr-plugin) release assets (a zipped VPX plugin folder), repackaged by the generic `scripts/build-vpx-plugin-deb.sh`; follows upstream's **latest** release |
@@ -35,13 +36,13 @@ scripts/check-upstream.sh
 
 Read-only. For each package it shows the pinned tag next to upstream's
 latest release (pre-releases are only noted) and marks the ones that have a
-newer release. For vpxtool, pinscape-cross, pinscape-kl25z-config, the two test tables, the VPX plugins and pinone-config-tool, which are pinned to
+newer release. For vpxtool, pinscape-cross, pinscape-kl25z-config, ledwiz-tester, the two test tables, the VPX plugins and pinone-config-tool, which are pinned to
 `latest`, it compares with the version in the apt repo instead.
 
 ## What gets built: `packages.env`
 
 Every package is pinned to an exact upstream release tag (except vpxtool,
-pinscape-cross, pinscape-kl25z-config, the two test tables, the VPX plugins and pinone-config-tool, see below) plus our own packaging revision, in [`packages.env`](packages.env), the only place these
+pinscape-cross, pinscape-kl25z-config, ledwiz-tester, the two test tables, the VPX plugins and pinone-config-tool, see below) plus our own packaging revision, in [`packages.env`](packages.env), the only place these
 are set:
 
 ```sh
@@ -51,7 +52,7 @@ VPINFE_REVISION=4
 
 The resulting package version is the tag without the leading `v`, a `-`, and
 the revision (`2.6.6-4`). vpinball also gets an epoch (`1:10.8.1-…-4`), and
-WiVRn's, vpx-editor's, pinscape-cross's and pinscape-kl25z-config's versions come from upstream's own
+WiVRn's, vpx-editor's, pinscape-cross's, pinscape-kl25z-config's and ledwiz-tester's versions come from upstream's own
 `.deb` (no revision).
 
 **Only packages whose version isn't published yet are built.**
@@ -197,6 +198,18 @@ as vpxtool's.
 Downloads the `pinscape-kl25z-config_<version>_<arch>.deb` asset: a complete
 Debian package of the config tool for a Pinscape Controller on a KL25Z
 (`/usr/bin/pinscape-kl25z-config`, a menu entry and a udev rule), republished
+unchanged. Its version is upstream's (`0.1.0-1`, the tag without the `v` and
+always revision 1), so re-publishing a fixed build needs a new tag upstream.
+There's no checksum sidecar upstream either.
+
+## ledwiz-tester
+
+`LEDWIZ_TESTER_TAG=latest`, resolved by `scripts/plan.sh` the same way as
+vpxtool's.
+
+Downloads the `ledwiz-tester_<version>_<arch>.deb` asset: a complete Debian
+package of a program that tests the outputs of an LED-Wiz
+(`/usr/bin/ledwiz-tester`, a menu entry and a udev rule), republished
 unchanged. Its version is upstream's (`0.1.0-1`, the tag without the `v` and
 always revision 1), so re-publishing a fixed build needs a new tag upstream.
 There's no checksum sidecar upstream either.
@@ -353,6 +366,7 @@ VPX_EDITOR_VERSION=$VPX_EDITOR_TAG OUTDIR=$PWD/dist scripts/build-vpx-editor-deb
 VPXTOOL_VERSION=$VPXTOOL_TAG PACKAGE_REVISION=$VPXTOOL_REVISION OUTDIR=$PWD/dist scripts/build-vpxtool-deb.sh   # needs binutils
 PINSCAPE_CROSS_VERSION=$PINSCAPE_CROSS_TAG OUTDIR=$PWD/dist scripts/build-pinscape-cross-deb.sh   # amd64 only
 PINSCAPE_KL25Z_CONFIG_VERSION=$PINSCAPE_KL25Z_CONFIG_TAG OUTDIR=$PWD/dist scripts/build-pinscape-kl25z-config-deb.sh
+LEDWIZ_TESTER_VERSION=$LEDWIZ_TESTER_TAG OUTDIR=$PWD/dist scripts/build-ledwiz-tester-deb.sh
 PINONE_CONFIG_TOOL_VERSION=$PINONE_CONFIG_TOOL_TAG PACKAGE_REVISION=$PINONE_CONFIG_TOOL_REVISION OUTDIR=$PWD/dist scripts/build-pinone-config-tool-deb.sh   # amd64 only, needs binutils file squashfs-tools
 ```
 
