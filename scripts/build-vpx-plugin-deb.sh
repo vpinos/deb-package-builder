@@ -47,6 +47,13 @@
 #   PLUGIN_DEPENDS     more Depends, after vpinball     (libegl1, libgles2)
 #   PLUGIN_DOCS        files in the archive (may hold *) to install in
 #                      /usr/share/doc/<PLUGIN_PKG>/      (*/LICENSE */README.md)
+#   PLUGIN_APP         a program in the archive that belongs to the plugin,
+#                      may hold * (one match), installed as
+#                      /usr/lib/vpinos/vpx-plugins/<ID>/app/<name>. It isn't
+#                      copied to the user's VPX folder   (*/vpmu)
+#   PLUGIN_APP_WRAPPER the script in this repo installed as /usr/bin/<name>,
+#                      which starts it; needed with PLUGIN_APP
+#                                                       (scripts/vpmu-app-wrapper.sh)
 #   PACKAGE_REVISION, DEB_ARCH, WORKDIR, OUTDIR, GITHUB_TOKEN
 #
 # If the release has a SHA256SUMS.txt (or SHA256SUMS) asset that lists the
@@ -248,6 +255,23 @@ if [[ -n "$scripts_src" ]]; then
   cp -R "$scripts_src" "$dest/scripts"
 fi
 chmod -R u=rwX,go=rX "$dest"
+
+if [[ -n "${PLUGIN_APP:-}" ]]; then
+  : "${PLUGIN_APP_WRAPPER:?PLUGIN_APP_WRAPPER is required with PLUGIN_APP}"
+  mapfile -t found < <(find_in "$PLUGIN_APP" f)
+  if [[ ${#found[@]} -ne 1 ]]; then
+    echo "$asset_name has ${#found[@]} files matching $PLUGIN_APP (PLUGIN_APP), expected 1." >&2
+    exit 1
+  fi
+  app="$unpacked/${found[0]}"
+  machine="$(LC_ALL=C readelf -h "$app" | awk -F: '/Machine:/{gsub(/^ +/,"",$2); print $2}')"
+  if [[ "$machine" != *"$want_machine"* ]]; then
+    echo "${found[0]} in $asset_name is a $machine binary, expected $want_machine." >&2
+    exit 1
+  fi
+  install -D -m 0755 "$app" "$dest/app/${app##*/}"
+  install -D -m 0755 "$PLUGIN_APP_WRAPPER" "$pkgroot/usr/bin/${app##*/}"
+fi
 
 for pattern in ${PLUGIN_DOCS:-}; do
   mapfile -t found < <(find_in "$pattern" f)

@@ -679,9 +679,15 @@ jobs:
           # 1.1.0 all said 1.0), so it must match the tag exactly.
           PLUGIN_CFG_VERSION: exact
           # Loaded at run time (dlopen), not linked: EGL/GLES for SPIKE 2's
-          # display, ALSA, FFmpeg's libavcodec for the video clips.
-          PLUGIN_DEPENDS: "libegl1, libgles2, libasound2t64, libavcodec61 | libavcodec-extra61"
+          # display, ALSA, FFmpeg's libavcodec for the video clips and
+          # libavformat/libswscale for the games that play video files.
+          # bubblewrap: the games' own programs run in it, and the app's
+          # wrapper uses it. libcurl: the app downloads game engines.
+          PLUGIN_DEPENDS: "libegl1, libgles2, libasound2t64, libavcodec61 | libavcodec-extra61, libavformat61 | libavformat-extra61, libswscale8, bubblewrap, libcurl4t64"
           PLUGIN_DOCS: "*/LICENSE */README.md */THIRD_PARTY_NOTICES.md"
+          # The VPMU app (Tools > VPMU App in the VPinOS menu).
+          PLUGIN_APP: "*/vpmu"
+          PLUGIN_APP_WRAPPER: scripts/vpmu-app-wrapper.sh
           # The tag plan.sh resolved (VPX_PLUGIN_VPMU_TAG may be "latest").
           PLUGIN_VERSION: ${{ needs.plan.outputs.tag_vpx_plugin_vpmu }}
         run: |

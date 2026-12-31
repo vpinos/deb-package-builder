@@ -305,6 +305,8 @@ the optional variables (all in the script's header):
 | `PLUGIN_CFG_VERSION` | `exact` | `prefix`: `plugin.cfg` version `1.0` is fine for tag `v1.0.1`; `any`: not compared (the tag versions a bundle, not the plugin) |
 | `PLUGIN_DEPENDS` | none | more `Depends` (libraries the plugin loads at run time) |
 | `PLUGIN_DOCS` | none | archive files for `/usr/share/doc/<pkg>/` (license, README) |
+| `PLUGIN_APP` | none | a program in the archive that belongs to the plugin (`*` allowed, one match), installed in `/usr/lib/vpinos/vpx-plugins/<ID>/app/` |
+| `PLUGIN_APP_WRAPPER` | none | the script in this repo that starts it, installed as `/usr/bin/<program>`; needed with `PLUGIN_APP` |
 
 Always: the download is checked against the release's `SHA256SUMS.txt` (or
 `SHA256SUMS`) if it has one; the script refuses a `plugin.cfg` whose `id`
@@ -317,7 +319,7 @@ Adding a plugin: `notes/vpx-plugins.md` in the VPinOS workspace notes,
 | Package | ID | Upstream | Archs | Layout |
 |---|---|---|---|---|
 | `vpx-plugin-qr` | `QR` | `superhac/vpx-qr-plugin` | amd64, arm64 | default |
-| `vpx-plugin-vpmu` | `VPMU` | `VPMUnleashed/vpmu` | amd64 | tarball: `*/plugins/vpmu`, `*/scripts`, docs |
+| `vpx-plugin-vpmu` | `VPMU` | `VPMUnleashed/vpmu` | amd64 | tarball: `*/plugins/vpmu`, `*/scripts`, docs, and the VPMU app `*/vpmu` as `/usr/bin/vpmu` (`scripts/vpmu-app-wrapper.sh`, which also keeps the app from updating VPMU itself) |
 | `vpx-plugin-gmc` | `GMC` | `vpinball/vpx-gmc-plugin` | amd64, arm64 | tarball: `gmc`, a commit hash in the asset name |
 | `vpx-plugin-jsmedia` | `JSMedia` | `vpinball/vpx-jsmedia-plugin` | amd64, arm64 | tarball: `jsmedia`, a commit hash in the asset name, no script |
 | `vpx-plugin-kiki` | `Kiki` | `Kiki-pinball/kiki` | amd64 | tarball (`kiki-gadget-lite-linux-x64.tar.gz`): `*/kiki`, scripts from `*/kiki/assets`, nothing else; `any` version check |
