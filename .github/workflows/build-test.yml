@@ -1,0 +1,75 @@
+name: Build test from debs
+
+# Turns any .deb files into a test build (scripts/build-test.sh), a
+# pre-release test-<id>-<build>. Being a pre-release, it's never the
+# "latest" release that deb-repo's "Update apt repository" publishes by
+# default. To offer it in VPinOS's Testing > Test Builds, run deb-repo's
+# "Publish test build" with that tag. For a vpinball branch, which has no
+# .deb yet, use "Build test from vpinball branch" instead.
+on:
+  workflow_dispatch:
+    inputs:
+      debs:
+        description: Links to the .debs, separated by spaces (one per architecture)
+        required: true
+      source:
+        description: Link testers see (the release, branch or pull request)
+        required: true
+      id:
+        description: Short id, e.g. new-dof
+        required: true
+      name:
+        description: Name in the menu
+        required: true
+      description:
+        description: What it changes and what to try (one line)
+        required: true
+      build:
+        description: Build number (raise it for a rebuild of the same test)
+        default: "1"
+      days:
+        description: Days until the menu stops offering it
+        default: "30"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl dpkg-dev fakeroot jq
+
+      # Inputs only ever go through the environment, never into the script.
+      - name: Package
+        env:
+          DEBS: ${{ inputs.debs }}
+          SOURCE_URL: ${{ inputs.source }}
+          TEST_ID: ${{ inputs.id }}
+          TEST_NAME: ${{ inputs.name }}
+          TEST_DESCRIPTION: ${{ inputs.description }}
+          TEST_BUILD: ${{ inputs.build }}
+          TEST_DAYS: ${{ inputs.days }}
+        run: |
+          mkdir -p dist/debs
+          read -ra urls <<<"$DEBS"
+          n=0
+          for url in "${urls[@]}"; do
+            n=$((n + 1))
+            curl -fsSL --proto '=https' --proto-redir '=https' -o "dist/debs/$n.deb" "$url"
+          done
+          scripts/build-test.sh dist/debs
+
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: test-${{ inputs.id }}-${{ inputs.build }}
+        run: |
+          scripts/release-test.sh "$TAG"
+          echo "Publish it: deb-repo > Publish test build, test = $TAG" >> "$GITHUB_STEP_SUMMARY"

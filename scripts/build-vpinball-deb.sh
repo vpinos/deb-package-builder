@@ -28,8 +28,14 @@ if [[ -n "${GITHUB_TOKEN:-}" ]]; then
   curl_args+=(-H "Authorization: Bearer $GITHUB_TOKEN")
 fi
 
+# VPINBALL_TARBALL_DIR: take the tarball from this folder instead of a
+# release (a test build of a branch, build-vpinball-branch.yml). Needs an
+# exact VPINBALL_VERSION.
+local_dir="${VPINBALL_TARBALL_DIR:-}"
 release_json="$workdir/release.json"
-if [[ "$version" == "latest" ]]; then
+if [[ -n "$local_dir" ]]; then
+  [[ "$version" != "latest" ]] || { echo "VPINBALL_TARBALL_DIR needs VPINBALL_VERSION." >&2; exit 1; }
+elif [[ "$version" == "latest" ]]; then
   curl "${curl_args[@]}" "$api_base/releases/latest" > "$release_json"
   version="$(jq -r '.tag_name' "$release_json")"
 else
@@ -38,13 +44,16 @@ fi
 
 upstream_tag="${version#v}"
 asset_name="VPinballX_BGFX-${upstream_tag}-${platform}-Release.tar.gz"
-asset_url="$(jq -r --arg name "$asset_name" '.assets[] | select(.name == $name) | .browser_download_url' "$release_json")"
-if [[ -z "$asset_url" ]]; then
-  echo "Release $version of $repo has no asset named $asset_name." >&2
-  exit 1
+if [[ -n "$local_dir" ]]; then
+  cp "$local_dir/$asset_name" "$workdir/$asset_name"
+else
+  asset_url="$(jq -r --arg name "$asset_name" '.assets[] | select(.name == $name) | .browser_download_url' "$release_json")"
+  if [[ -z "$asset_url" ]]; then
+    echo "Release $version of $repo has no asset named $asset_name." >&2
+    exit 1
+  fi
+  curl "${curl_args[@]}" -o "$workdir/$asset_name" "$asset_url"
 fi
-
-curl "${curl_args[@]}" -o "$workdir/$asset_name" "$asset_url"
 # superhac/vpinball releases don't publish a checksum sidecar to verify
 # the download against, unlike the vpinfe/vpxconfig release assets.
 

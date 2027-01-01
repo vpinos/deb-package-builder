@@ -1,0 +1,198 @@
+name: Build test from vpinball branch
+
+# Compiles a vpinball branch for VPinOS and packages it as a test build, a
+# pre-release test-<id>-<build>. Nothing is ever pushed to a vpinball repo:
+# the branch is merged with superhac/vpinball's master (what the stable
+# package is built from) only inside this run, so the test is "stable plus
+# this branch". A merge conflict fails the run.
+#
+# The build steps are the same as superhac/vpinball's linux-build.yml: keep
+# them in step. Then run deb-repo's "Publish test build" with the tag.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to build, e.g. jsm174/bgfx-keep-alive
+        required: true
+      repo:
+        description: Repo the branch is in
+        default: superhac/vpinball
+      id:
+        description: Short id, e.g. bgfx-keep-alive
+        required: true
+      name:
+        description: Name in the menu, e.g. BGFX keep-alive
+        required: true
+      description:
+        description: What it changes and what to try (one line)
+        required: true
+      build:
+        description: Build number (raise it for a rebuild of the same test)
+        default: "1"
+      days:
+        description: Days until the menu stops offering it
+        default: "30"
+
+# The build jobs run the branch's own code, so they only get to read.
+permissions:
+  contents: read
+
+env:
+  BASE_REPO: superhac/vpinball
+  VERSION_START_SHA: ea558e7417f6f06fe567d34f0e33792a141b8e64
+
+jobs:
+  # Both architectures build exactly the same two commits.
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      branch_sha: ${{ steps.resolve.outputs.branch_sha }}
+      base_sha: ${{ steps.resolve.outputs.base_sha }}
+    steps:
+      - id: resolve
+        env:
+          REPO: ${{ inputs.repo }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          [[ "$REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || { echo "::error::repo must be owner/name"; exit 1; }
+          branch_sha="$(git ls-remote "https://github.com/$REPO.git" "refs/heads/$BRANCH" | cut -f1)"
+          base_sha="$(git ls-remote "https://github.com/$BASE_REPO.git" refs/heads/master | cut -f1)"
+          [[ -n "$branch_sha" && -n "$base_sha" ]] || { echo "::error::$REPO has no branch $BRANCH"; exit 1; }
+          echo "branch_sha=$branch_sha" >> "$GITHUB_OUTPUT"
+          echo "base_sha=$base_sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: source
+    runs-on: ${{ matrix.os }}
+    env:
+      CC: gcc-14
+      CXX: g++-14
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-24.04,     arch: x64 }
+          - { os: ubuntu-24.04-arm, arch: aarch64 }
+    defaults:
+      run:
+        shell: bash
+        working-directory: vpinball
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Install build tools
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-14 g++-14 cmake nasm bison zlib1g-dev libdrm-dev libgbm-dev libglu1-mesa-dev libegl-dev libgl1-mesa-dev libwayland-dev libwayland-egl-backend-dev libudev-dev libx11-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libxrandr-dev libasound2-dev libpipewire-0.3-dev libgpiod-dev
+
+      - name: Check out master and merge the branch (here only)
+        working-directory: .
+        env:
+          REPO: ${{ inputs.repo }}
+          BRANCH_SHA: ${{ needs.source.outputs.branch_sha }}
+          BASE_SHA: ${{ needs.source.outputs.base_sha }}
+        run: |
+          git clone --no-checkout "https://github.com/$BASE_REPO.git" vpinball
+          cd vpinball
+          git checkout --detach "$BASE_SHA"
+          git fetch "https://github.com/$REPO.git" "$BRANCH_SHA"
+          git -c user.name=vpinos-test-build -c user.email=noreply@github.com merge --no-edit "$BRANCH_SHA"
+
+      - name: Version
+        id: version
+        env:
+          BRANCH_SHA: ${{ needs.source.outputs.branch_sha }}
+        run: |
+          part() { grep -Eo "VP_VERSION_$1\s+[0-9]+" src/core/vpversion.h | grep -Eo "[0-9]+"; }
+          revision="$(git rev-list "$VERSION_START_SHA..HEAD" --count)"
+          sha="${BRANCH_SHA:0:9}"
+          echo "tag=$(part MAJOR).$(part MINOR).$(part REV)-$revision-$sha" >> "$GITHUB_OUTPUT"
+          perl -i -pe"s/9999/$revision/g; s/unknown/$sha/g" src/core/git_version.h
+          echo "EXT_HASH=$(cat platforms/config.sh platforms/linux-${{ matrix.arch }}/external.sh | sha256sum | cut -c1-12)" >> "$GITHUB_ENV"
+
+      - name: Restore external cache
+        id: cache
+        uses: actions/cache/restore@v5
+        with:
+          path: vpinball/external
+          key: linux-${{ matrix.arch }}-gcc14-Release-external-${{ env.EXT_HASH }}
+
+      - name: Build external libraries
+        run: BUILD_TYPE=Release ./platforms/linux-${{ matrix.arch }}/external.sh
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Clean external cache
+        run: |
+          find external -type d -name ".git" -exec rm -rf {} + 2>/dev/null || true
+          find external -name "*.tar.gz" -delete 2>/dev/null || true
+          find external \( -name "*.o" -o -name "*.obj" \) -delete 2>/dev/null || true
+
+      - if: steps.cache.outputs.cache-hit != 'true'
+        name: Save external cache
+        uses: actions/cache/save@v5
+        with:
+          path: vpinball/external
+          key: linux-${{ matrix.arch }}-gcc14-Release-external-${{ env.EXT_HASH }}
+
+      - name: Build
+        run: |
+          cmake -DRENDERER=BGFX -DPLATFORM=linux -DARCH=${{ matrix.arch }} -DCMAKE_BUILD_TYPE=Release -B build/Release
+          cmake --build build/Release -- -j"$(nproc)"
+
+      - name: Stage
+        run: |
+          mkdir stage ../out
+          cp build/Release/VPinballX_BGFX stage
+          cp -a build/Release/*.{so,so.*} stage
+          cp -r build/Release/{assets,plugins,scripts,docs} stage
+          tar czf "../out/VPinballX_BGFX-${{ steps.version.outputs.tag }}-linux-${{ matrix.arch }}-Release.tar.gz" -C stage .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vpinball-${{ matrix.arch }}
+          path: out/
+          compression-level: 0
+          retention-days: 7
+
+  package:
+    needs: [source, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: tarballs
+          merge-multiple: true
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl dpkg-dev fakeroot jq
+
+      # Inputs only ever go through the environment, never into the script.
+      - name: Package
+        env:
+          VPINBALL_TARBALL_DIR: ${{ github.workspace }}/tarballs
+          VPINBALL_VERSION: v${{ needs.build.outputs.tag }}
+          SOURCE_URL: https://github.com/${{ inputs.repo }}/commit/${{ needs.source.outputs.branch_sha }}
+          TEST_ID: ${{ inputs.id }}
+          TEST_NAME: ${{ inputs.name }}
+          TEST_DESCRIPTION: ${{ inputs.description }}
+          TEST_BUILD: ${{ inputs.build }}
+          TEST_DAYS: ${{ inputs.days }}
+        run: |
+          for arch in amd64 arm64; do
+            DEB_ARCH=$arch OUTDIR="$PWD/dist/debs" scripts/build-vpinball-deb.sh
+          done
+          scripts/build-test.sh dist/debs
+
+      - name: Create pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: test-${{ inputs.id }}-${{ inputs.build }}
+        run: |
+          scripts/release-test.sh "$TAG"
+          echo "Publish it: deb-repo > Publish test build, test = $TAG" >> "$GITHUB_STEP_SUMMARY"

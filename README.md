@@ -352,6 +352,21 @@ number>` containing only the packages built in that run, each with a
 sha256sum -c *.deb.sha256
 ```
 
+## Test builds
+
+Test versions for VPinOS's **Testing > Test Builds** menu, without touching
+`packages.env`:
+
+- **Build test from vpinball branch** (`build-vpinball-branch.yml`): merges a
+  branch with superhac/vpinball's `master` inside the run, compiles it and
+  packages it. It pushes nothing to any vpinball repo.
+- **Build test from debs** (`build-test.yml`): any package, from links to its
+  `.deb` files.
+
+Both use `scripts/build-test.sh`, which changes the version to
+`<version>~dev.<id>.<build>`, and make a pre-release `test-<id>-<build>`.
+deb-repo's **Publish test build** then puts it in the menu.
+
 ## Local builds
 
 The build scripts read the tag and revision from the environment (default:
